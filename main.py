@@ -5,6 +5,7 @@ from civilian import CivilianTraffic
 from oil import OilWeapon
 from mine import MineWeapon
 from bullet import BulletWeapon
+from timer import CountdownTimer
 
 
 open_canvas(1100, 880)
@@ -14,6 +15,7 @@ traffic = CivilianTraffic()
 oil_weapon = OilWeapon()
 mine_weapon = MineWeapon()
 bullet_weapon = BulletWeapon()
+countdown_timer = CountdownTimer()
 running = True
 previous_time = get_time()
 
@@ -33,6 +35,7 @@ while running:
 
     if not running:
         break
+    countdown_timer.update()
     player_car.update(frame_time)
     road_map.update(player_car.travel_distance)
     oil_weapon.update(frame_time, player_car.travel_distance)
@@ -46,6 +49,7 @@ while running:
     traffic.draw()
     bullet_weapon.draw()
     player_car.draw()
+    countdown_timer.draw()
     update_canvas()
     delay(0.01)
 
