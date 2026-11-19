@@ -3,19 +3,35 @@ from pathlib import Path
 from pico2d import load_image, get_canvas_width, get_canvas_height
 
 
+# One intersection every six screen-length road tiles.
+INTERSECTION_INTERVAL = 6
+
+
 class Map:
     def __init__(self):
-        image_path = (Path(__file__).resolve().parent / 'assets' / 'images'
-                      / 'maps' / 'road_two_way_8lane_ground_detail_v2.png')
-        self.image = load_image(str(image_path))
+        root = Path(__file__).resolve().parent / 'assets' / 'images' / 'maps'
+        self.image = load_image(str(root / 'road_two_way_8lane_ground_detail_v2.png'))
+        self.intersection_image = load_image(str(root / 'road_intersection_matched_v2.png'))
         self.scroll = 0.0
+        self.tile_index = 0
 
     def update(self, distance):
-        self.scroll = (self.scroll + distance) % get_canvas_height()
+        # Advance only by actual travel, so braking also pauses map progression.
+        self.scroll += max(0.0, distance)
+        height = get_canvas_height()
+        while self.scroll >= height:
+            self.scroll -= height
+            self.tile_index += 1
+
+    def image_for_tile(self, index):
+        if index > 0 and index % INTERSECTION_INTERVAL == 0:
+            return self.intersection_image
+        return self.image
 
     def draw(self):
         width, height = get_canvas_width(), get_canvas_height()
-        # Adjacent copies cover the canvas throughout every scroll cycle.
-        bottom = -self.scroll
-        self.image.draw(width / 2, bottom + height / 2, width, height)
-        self.image.draw(width / 2, bottom + height * 1.5, width, height)
+        # A tile keeps its image while entering, crossing and leaving the screen.
+        for offset in (0, 1):
+            image = self.image_for_tile(self.tile_index + offset)
+            y = -self.scroll + height * (offset + 0.5)
+            image.draw(width / 2, y, width, height)
