@@ -36,7 +36,7 @@ class CivilianTraffic:
         self.cars = []
         self.spawn_timers = {-1: 0.0, 1: 0.0}
 
-    def update(self, frame_time, road_distance):
+    def update(self, frame_time, road_distance, player=None):
         if frame_time <= 0:
             return
         height = get_canvas_height()
