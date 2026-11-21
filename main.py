@@ -54,6 +54,9 @@ while running:
     bullet_weapon.draw()
     player_car.draw()
     countdown_timer.draw()
+    engine_text = f'ENGINE Lv. {player_car.engine_level}/10'
+    countdown_timer.font.draw(22, 33, engine_text, (0, 0, 0))
+    countdown_timer.font.draw(20, 35, engine_text, (255, 255, 255))
     update_canvas()
     delay(0.01)
 

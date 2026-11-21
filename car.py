@@ -1,12 +1,13 @@
 from pathlib import Path
+from engine import Engine
 
 from pico2d import (load_image, get_canvas_width, get_canvas_height,
                     SDL_KEYDOWN, SDL_KEYUP, SDLK_LEFT, SDLK_RIGHT,
-                    SDLK_UP, SDLK_DOWN)
+                    SDLK_UP, SDLK_DOWN, SDLK_PAGEUP, SDLK_PAGEDOWN)
 
 
 class Car:
-    def __init__(self):
+    def __init__(self, engine_level=1):
         image_path = (Path(__file__).resolve().parent / 'assets' / 'images'
                       / 'player' / 'player_basic_car.png')
         self.image = load_image(str(image_path))
@@ -17,15 +18,35 @@ class Car:
         self.pressed_keys = set()
         self.speed = 0.0
         self.travel_distance = 0.0
-        self.max_speed = 320.0
-        self.acceleration = 240.0
+        self.engine = Engine(engine_level)
         self.braking = 640.0
         self.coasting = 100.0
         self.steer_speed = 260.0
         self.steer_direction = 0
 
+    @property
+    def engine_level(self):
+        return self.engine.level
+
+    @property
+    def max_speed(self):
+        return self.engine.max_speed
+
+    @property
+    def acceleration(self):
+        return self.engine.acceleration
+
+    def set_engine_level(self, level):
+        self.engine.set_level(level)
+        self.speed = min(self.speed, self.max_speed)
+
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
+            if event.key not in self.pressed_keys:
+                if event.key == SDLK_PAGEUP:
+                    self.set_engine_level(self.engine_level + 1)
+                elif event.key == SDLK_PAGEDOWN:
+                    self.set_engine_level(self.engine_level - 1)
             self.pressed_keys.add(event.key)
         elif event.type == SDL_KEYUP:
             self.pressed_keys.discard(event.key)
