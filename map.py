@@ -28,6 +28,12 @@ class Map:
             return self.intersection_image
         return self.image
 
+    def visible_intersections(self):
+        height = get_canvas_height()
+        return [(self.tile_index + offset, -self.scroll + height * offset)
+                for offset in (0, 1)
+                if self.image_for_tile(self.tile_index + offset) is self.intersection_image]
+
     def draw(self):
         width, height = get_canvas_width(), get_canvas_height()
         # A tile keeps its image while entering, crossing and leaving the screen.

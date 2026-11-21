@@ -2,6 +2,7 @@ from pico2d import *
 from map import Map
 from car import Car
 from civilian import CivilianTraffic
+from crossing import CrossingTraffic
 from oil import OilWeapon
 from mine import MineWeapon
 from bullet import BulletWeapon
@@ -12,6 +13,7 @@ open_canvas(1100, 880)
 road_map = Map()
 player_car = Car()
 traffic = CivilianTraffic()
+crossing_traffic = CrossingTraffic(traffic.assets)
 oil_weapon = OilWeapon()
 mine_weapon = MineWeapon()
 bullet_weapon = BulletWeapon()
@@ -42,11 +44,13 @@ while running:
     mine_weapon.update(frame_time, player_car.travel_distance)
     bullet_weapon.update(frame_time)
     traffic.update(frame_time, player_car.travel_distance)
+    crossing_traffic.update(frame_time, player_car.travel_distance, road_map.visible_intersections())
     clear_canvas()
     road_map.draw()
     oil_weapon.draw()
     mine_weapon.draw()
     traffic.draw()
+    crossing_traffic.draw()
     bullet_weapon.draw()
     player_car.draw()
     countdown_timer.draw()
