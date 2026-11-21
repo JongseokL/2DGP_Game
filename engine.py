@@ -3,6 +3,7 @@ class Engine:
     MAX_LEVEL = 10
     BASE_MAX_SPEED = 320.0
     BASE_ACCELERATION = 240.0
+    LEVEL_BONUS = 0.2
 
     def __init__(self, level=1):
         self.set_level(level)
@@ -18,8 +19,8 @@ class Engine:
 
     @property
     def max_speed(self):
-        return self.BASE_MAX_SPEED * (1 + 0.1 * (self.level - 1))
+        return self.BASE_MAX_SPEED * (1 + self.LEVEL_BONUS * (self.level - 1))
 
     @property
     def acceleration(self):
-        return self.BASE_ACCELERATION * (1 + 0.1 * (self.level - 1))
+        return self.BASE_ACCELERATION * (1 + self.LEVEL_BONUS * (self.level - 1))
