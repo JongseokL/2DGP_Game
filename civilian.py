@@ -1,5 +1,6 @@
 from pathlib import Path
 import random
+from traffic_ai import update_traffic_speeds
 
 from pico2d import load_image, get_canvas_width, get_canvas_height
 
@@ -15,7 +16,8 @@ class CivilianCar:
         centers = (856, 981, 1113, 1247) if direction == 1 else (201, 336, 468, 592)
         self.x = centers[lane] * get_canvas_width() / 1448
         self.y = y
-        self.speed = 180.0 if direction == 1 else 210.0
+        self.base_speed = 180.0 if direction == 1 else 210.0
+        self.speed = self.base_speed
         scale = min(62 / clip[2], 138 / clip[3])
         self.width, self.height = clip[2] * scale, clip[3] * scale
 
@@ -38,6 +40,7 @@ class CivilianTraffic:
         if frame_time <= 0:
             return
         height = get_canvas_height()
+        update_traffic_speeds(self.cars, frame_time, 'y', player)
         for car in self.cars:
             car.update(frame_time, road_distance)
         self.cars = [car for car in self.cars

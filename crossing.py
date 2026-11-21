@@ -1,5 +1,6 @@
 import math
 import random
+from traffic_ai import update_traffic_speeds
 
 from pico2d import get_canvas_width, get_canvas_height
 
@@ -12,7 +13,8 @@ class CrossingCar:
         self.width, self.height = clip[2] * scale, clip[3] * scale
         self.x = -self.height / 2 if direction == 1 else get_canvas_width() + self.height / 2
         self.y = y
-        self.speed = 250.0
+        self.base_speed = 250.0
+        self.speed = self.base_speed
 
     def update(self, dt, road_distance):
         self.x += self.direction * self.speed * dt
@@ -32,8 +34,11 @@ class CrossingTraffic:
         self.cars = []
         self.timers = {}
 
-    def update(self, dt, road_distance, intersections):
+    def update(self, dt, road_distance, intersections, player=None):
+        if dt <= 0:
+            return
         width, height = get_canvas_width(), get_canvas_height()
+        update_traffic_speeds(self.cars, dt, 'x', player)
         for car in self.cars:
             car.update(dt, road_distance)
         self.cars = [car for car in self.cars
