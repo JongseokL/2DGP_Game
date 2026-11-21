@@ -1,14 +1,18 @@
-LOOK_AHEAD = 220.0
-CLEAR_ROAD_MULTIPLIER = 1.4
-ACCELERATION = 70.0
-DECELERATION = 180.0
+import math
+
+LOOK_AHEAD = 600.0
+FOLLOW_DISTANCE = 180.0
+CLEAR_ROAD_MULTIPLIER = 2.5
+ACCELERATION = 160.0
+DECELERATION = 500.0
 
 
 def update_traffic_speeds(cars, dt, axis, player=None):
-    # Evaluate every vehicle before changing positions, avoiding update-order bias.
-    targets = []
+    if dt <= 0:
+        return
+    decisions = []
     for car in cars:
-        blocked = False
+        leaders = []
         position = getattr(car, axis)
         for other in cars:
             if other is car or other.direction != car.direction or other.lane != car.lane:
@@ -18,22 +22,44 @@ def update_traffic_speeds(cars, dt, axis, player=None):
             ahead = (getattr(other, axis) - position) * car.direction
             gap = ahead - (car.height + other.height) / 2
             if ahead > 0 and gap < LOOK_AHEAD:
-                blocked = True
-                break
+                leaders.append((gap, other.speed))
         if player is not None:
-            # Lane overlap is sensing only; no collision response is performed.
             if axis == 'y':
                 overlap = abs(car.x - player.x) < (car.width + player.width) / 2
                 ahead = (player.y - car.y) * car.direction
                 gap = ahead - (car.height + player.height) / 2
+                leader_speed = max(0.0, player.speed * car.direction)
             else:
                 overlap = abs(car.y - player.y) < (car.width + player.height) / 2
                 ahead = (player.x - car.x) * car.direction
                 gap = ahead - (car.height + player.width) / 2
-            blocked = blocked or (overlap and ahead > 0 and gap < LOOK_AHEAD)
-        targets.append(car.base_speed if blocked else car.base_speed * CLEAR_ROAD_MULTIPLIER)
-    for car, target in zip(cars, targets):
+                # The player does not travel along the horizontal road.
+                leader_speed = 0.0
+            if overlap and ahead > 0 and gap < LOOK_AHEAD:
+                leaders.append((gap, leader_speed))
+
+        cruise = car.base_speed * CLEAR_ROAD_MULTIPLIER
+        target = cruise
+        close_limit = None
+        if leaders:
+            gap, leader_speed = min(leaders, key=lambda leader: leader[0])
+            if gap <= FOLLOW_DISTANCE:
+                target = min(cruise, leader_speed)
+                close_limit = target
+            else:
+                # Gradually reduce closing speed as the available gap shrinks.
+                room = gap - FOLLOW_DISTANCE
+                blend = min(1.0, room / (LOOK_AHEAD - FOLLOW_DISTANCE))
+                target = min(cruise, leader_speed + max(0.0, cruise - leader_speed) * blend)
+                target = min(target, math.sqrt(leader_speed ** 2 + 2 * DECELERATION * room))
+        decisions.append((target, close_limit))
+
+    # All decisions use the same frame's positions and speeds.
+    for car, (target, close_limit) in zip(cars, decisions):
         if car.speed < target:
             car.speed = min(target, car.speed + ACCELERATION * dt)
         else:
             car.speed = max(target, car.speed - DECELERATION * dt)
+        if close_limit is not None:
+            car.speed = min(car.speed, close_limit)
+        car.speed = max(0.0, car.speed)
