@@ -36,11 +36,13 @@ class CivilianTraffic:
         self.cars = []
         self.spawn_timers = {-1: 0.0, 1: 0.0}
 
-    def update(self, frame_time, road_distance, player=None):
+    def update(self, frame_time, road_distance, player=None, junction=None):
         if frame_time <= 0:
             return
         height = get_canvas_height()
         update_traffic_speeds(self.cars, frame_time, 'y', player)
+        if junction is not None:
+            junction.limit_speeds(self.cars, frame_time, 'y')
         for car in self.cars:
             car.update(frame_time, road_distance)
         self.cars = [car for car in self.cars
@@ -73,6 +75,9 @@ class CivilianTraffic:
             clip = forward if direction == 1 else oncoming
             car = CivilianCar(image, clip, random.choice(lanes), direction)
             car.y = height + car.height / 2 if from_top else -car.height / 2
+            if junction is not None and not junction.can_spawn(car, 'y'):
+                self.spawn_timers[direction] = 0.1
+                continue
             self.cars.append(car)
             self.spawn_timers[direction] = random.uniform(0.65, 1.25)
 

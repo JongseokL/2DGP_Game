@@ -34,11 +34,13 @@ class CrossingTraffic:
         self.cars = []
         self.timers = {}
 
-    def update(self, dt, road_distance, intersections, player=None):
+    def update(self, dt, road_distance, intersections, player=None, junction=None):
         if dt <= 0:
             return
         width, height = get_canvas_width(), get_canvas_height()
         update_traffic_speeds(self.cars, dt, 'x', player)
+        if junction is not None:
+            junction.limit_speeds(self.cars, dt, 'x')
         for car in self.cars:
             car.update(dt, road_distance)
         self.cars = [car for car in self.cars
