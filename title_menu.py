@@ -1,4 +1,6 @@
 import os
+import session_state
+import audio_settings
 from pathlib import Path
 
 from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
@@ -23,9 +25,11 @@ class TitleMenu:
             return {'start': (0.035, 0.445, 0.40, 0.535),
                     'settings': (0.035, 0.565, 0.40, 0.650),
                     'quit': (0.035, 0.680, 0.40, 0.765)}
-        return {'decrease': (0.25, 0.40, 0.36, 0.50),
-                'increase': (0.64, 0.40, 0.75, 0.50),
-                'back': (0.36, 0.70, 0.64, 0.80)}
+        return {'quieter': (.48, .29, .57, .39),
+                'louder': (.77, .29, .86, .39),
+                'arrows': (.48, .48, .65, .58),
+                'wasd': (.68, .48, .86, .58),
+                'back': (.38, .76, .62, .86)}
 
     def hit_test(self, x, y):
         x, y = x / get_canvas_width(), y / get_canvas_height()
@@ -35,15 +39,17 @@ class TitleMenu:
     def activate(self, action):
         if self.page == 'title':
             if action == 'settings':
-                self.page, self.hover = 'settings', None
+                self.page, self.hover = 'settings', 'quieter'
             elif action in ('start', 'quit'):
                 return action
         elif action == 'back':
             self.page, self.hover = 'title', 'settings'
-        elif action == 'decrease':
-            self.engine_level = max(1, self.engine_level - 1)
-        elif action == 'increase':
-            self.engine_level = min(10, self.engine_level + 1)
+        elif action == 'quieter':
+            audio_settings.set_volume(session_state.sound_volume - 10)
+        elif action == 'louder':
+            audio_settings.set_volume(session_state.sound_volume + 10)
+        elif action in ('arrows', 'wasd'):
+            session_state.control_scheme = action
         return None
 
     def handle_event(self, event):
@@ -53,7 +59,7 @@ class TitleMenu:
                     self.page, self.hover = 'title', 'settings'
                 else:
                     return 'quit'
-            elif self.page == 'title':
+            else:
                 if event.key in (SDLK_UP, SDLK_DOWN):
                     names = tuple(self.buttons())
                     if self.hover not in names:
@@ -83,17 +89,24 @@ class TitleMenu:
                 self.heading_font.draw((left + .04) * width,
                                        (1-(top+bottom)/2) * height, label, foreground)
         else:
-            self.heading_font.draw(width * 0.44, height * 0.80, '설정', (25, 30, 40))
-            self.font.draw(width * 0.36, height * 0.64, '시작 엔진 레벨', (25, 30, 40))
-            self.font.draw(width * 0.44, height * 0.55,
-                           f'{self.engine_level} / 10', (25, 30, 40))
-            for name, label in [('decrease', '-'), ('increase', '+'), ('back', '돌아가기')]:
+            draw_rectangle(0, 0, width, height, 15, 20, 28, filled=True)
+            self.heading_font.draw(width * .44, height * .86, '설정', (245, 245, 245))
+            self.font.draw(width * .16, height * .66, '게임 소리', (245, 245, 245))
+            self.font.draw(width * .60, height * .66,
+                           f'{session_state.sound_volume}%', (255, 190, 35))
+            self.font.draw(width * .16, height * .47, '차량 조작', (245, 245, 245))
+            self.font.draw(width * .16, height * .32,
+                           '위 / W: 가속    아래 / S: 브레이크', (190, 195, 205))
+            for name, label in [('quieter', '−'), ('louder', '+'),
+                                ('arrows', '방향키'), ('wasd', 'WASD'), ('back', '돌아가기')]:
                 left, top, right, bottom = self.buttons()[name]
-                draw_rectangle(left * width, (1-bottom) * height,
-                               right * width, (1-top) * height)
-                self.font.draw((left + 0.03) * width, (1-(top+bottom)/2) * height,
-                               label, (25, 30, 40))
-        if self.page != 'title' and self.hover in self.buttons():
-            left, top, right, bottom = self.buttons()[self.hover]
-            draw_rectangle(left * width, (1-bottom) * height,
-                           right * width, (1-top) * height)
+                active = name == session_state.control_scheme
+                color = (255, 190, 35) if active else (45, 53, 65)
+                draw_rectangle(left*width, (1-bottom)*height, right*width, (1-top)*height,
+                               *color, filled=True)
+                self.font.draw((left+.018)*width, (1-(top+bottom)/2)*height,
+                               label, (20, 23, 28) if active else (245, 245, 245))
+            if self.hover in self.buttons():
+                left, top, right, bottom = self.buttons()[self.hover]
+                draw_rectangle(left*width, (1-bottom)*height, right*width, (1-top)*height,
+                               255, 190, 35)

@@ -1,9 +1,11 @@
 from pathlib import Path
 from engine import Engine
+import session_state
 
 from pico2d import (load_image, get_canvas_width, get_canvas_height,
                     SDL_KEYDOWN, SDL_KEYUP, SDLK_LEFT, SDLK_RIGHT,
-                    SDLK_UP, SDLK_DOWN, SDLK_PAGEUP, SDLK_PAGEDOWN)
+                    SDLK_UP, SDLK_DOWN, SDLK_PAGEUP, SDLK_PAGEDOWN,
+                    SDLK_w, SDLK_a, SDLK_s, SDLK_d)
 
 
 class Car:
@@ -54,10 +56,14 @@ class Car:
             self.pressed_keys.discard(event.key)
 
     def update(self, frame_time):
+        if session_state.control_scheme == 'wasd':
+            up, down, left, right = SDLK_w, SDLK_s, SDLK_a, SDLK_d
+        else:
+            up, down, left, right = SDLK_UP, SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT
         # Speeds are pixels per second; braking has priority over acceleration.
-        if SDLK_DOWN in self.pressed_keys:
+        if down in self.pressed_keys:
             acceleration = -self.braking
-        elif SDLK_UP in self.pressed_keys:
+        elif up in self.pressed_keys:
             acceleration = self.acceleration
         else:
             acceleration = -self.coasting
@@ -65,8 +71,8 @@ class Car:
         self.speed = max(0.0, min(self.max_speed,
                                 self.speed + acceleration * frame_time))
         self.travel_distance = (previous_speed + self.speed) * 0.5 * frame_time
-        direction = (int(SDLK_RIGHT in self.pressed_keys)
-                     - int(SDLK_LEFT in self.pressed_keys))
+        direction = (int(right in self.pressed_keys)
+                     - int(left in self.pressed_keys))
         self.steer_direction = direction
         self.x += direction * self.steer_speed * frame_time
 

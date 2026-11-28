@@ -4,3 +4,6 @@ reputation = 0
 
 # Currency rewards and spending rules are not implemented yet.
 currency = 0
+
+control_scheme = 'arrows'
+sound_volume = 100
