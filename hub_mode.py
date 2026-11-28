@@ -92,9 +92,14 @@ def activate(action):
             selected = 'color_' + session_state.vehicle_color
         elif page == 'engine':
             selected = 'increase' if session_state.engine_level < Engine.MAX_LEVEL else 'decrease'
+        elif page == 'vehicle':
+            selected = 'model_' + session_state.vehicle_model
         else:
             # These information pages do not have upgrade/equipment controls yet.
             selected = 'back'
+    elif action in ('model_van', 'model_luxury_sedan'):
+        session_state.vehicle_model = action[6:]
+        selected = action
     elif action and action.startswith('color_') and action[6:] in COLORS:
         selected = action
         session_state.vehicle_color = action[6:]

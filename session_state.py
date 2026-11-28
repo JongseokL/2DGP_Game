@@ -9,3 +9,5 @@ control_scheme = 'arrows'
 sound_volume = 100
 
 vehicle_color = 'black'
+
+vehicle_model = 'van'
