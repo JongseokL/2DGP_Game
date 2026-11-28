@@ -7,32 +7,59 @@ from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
 import game_framework
 import session_state
 from engine import Engine
+from workshop_ui import WorkshopUI, PAGES
 
-image = font = heading = None
+image = font = heading = workshop = None
 page = 'home'
 selected = 'client'
+COLORS = {'black': '검정', 'red': '빨강', 'pink': '핑크', 'white': '흰색',
+          'gold': '금색', 'silver': '실버', 'blue': '파랑'}
 ROLES = (('client', '의뢰인', '게임 시작'),
          ('agent', '에이전트', '명성'),
          ('engineer', '엔지니어', '차량 정비'))
 
 
 def init():
-    global image, font, heading, page, selected
+    global image, font, heading, workshop, page, selected
     root = Path(__file__).resolve().parent
     image = load_image(str(root / 'assets/images/ui/people_hub_v1.png'))
     path = str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgunbd.ttf')
     font, heading = load_font(path, 26), load_font(path, 42)
+    workshop = None
     page, selected = 'home', 'client'
 
 
+def get_workshop():
+    global workshop
+    if workshop is None:
+        workshop = WorkshopUI()
+    return workshop
+
+
 def buttons():
+    if page in PAGES:
+        return get_workshop().buttons(page)
     if page == 'home':
         return {'client': (.04, .20, .31, .91),
                 'agent': (.36, .20, .64, .91),
                 'engineer': (.69, .20, .96, .91),
                 'title': (.04, .93, .26, .99)}
-    result = {'back': (.38, .82, .62, .92)}
     if page == 'maintenance':
+        return {'colors': (.25, .25, .75, .35),
+                'engine': (.25, .38, .75, .48),
+                'vehicle': (.25, .51, .75, .61),
+                'weapons': (.25, .64, .75, .74),
+                'back': (.38, .82, .62, .92)}
+    if page == 'colors':
+        result = {}
+        for index, name in enumerate(COLORS):
+            column, row = index % 3, index // 3
+            left, top = .16 + column * .24, .29 + row * .15
+            result['color_' + name] = (left, top, left + .20, top + .10)
+        result['back'] = (.38, .82, .62, .92)
+        return result
+    result = {'back': (.38, .82, .62, .92)}
+    if page == 'engine':
         result.update({'decrease': (.20, .45, .32, .57),
                        'increase': (.68, .45, .80, .57)})
     return result
@@ -57,10 +84,19 @@ def activate(action):
         return True
     if action in ('agent', 'engineer'):
         page = 'reputation' if action == 'agent' else 'maintenance'
-        selected = 'back'
+        selected = 'back' if page == 'reputation' else 'colors'
+    elif action in ('colors', 'engine', 'vehicle', 'weapons'):
+        page = action
+        selected = next(iter(buttons()))
+    elif action and action.startswith('color_') and action[6:] in COLORS:
+        selected = action
+        session_state.vehicle_color = action[6:]
     elif action == 'back':
-        selected = 'agent' if page == 'reputation' else 'engineer'
-        page = 'home'
+        if page in ('colors', 'engine', 'vehicle', 'weapons'):
+            selected, page = page, 'maintenance'
+        else:
+            selected = 'agent' if page == 'reputation' else 'engineer'
+            page = 'home'
     elif action in ('decrease', 'increase'):
         step = 1 if action == 'increase' else -1
         session_state.engine_level = max(Engine.MIN_LEVEL, min(Engine.MAX_LEVEL,
@@ -99,6 +135,10 @@ def update():
 def render():
     clear_canvas()
     w, h = get_canvas_width(), get_canvas_height()
+    if page in PAGES:
+        get_workshop().draw(page, selected, image)
+        update_canvas()
+        return
     if page == 'home':
         image.draw(w / 2, h / 2, w, h)
         heading.draw(w * .04, h * .92, 'PURSUIT  |  출발 준비', (245, 245, 245))
@@ -118,27 +158,41 @@ def render():
         font.draw(w * .05, h * .035, '타이틀로',
                   (20, 23, 28) if selected == 'title' else (230, 230, 230))
     else:
-        color = (25, 30, 40)
-        heading.draw(w * .35, h * .83, '명성' if page == 'reputation' else '차량 정비', color)
+        draw_rectangle(0, 0, w, h, 15, 20, 28, filled=True)
+        color = (245, 245, 245)
+        titles = {'reputation': '명성', 'maintenance': '차량 정비', 'colors': '차량 색상',
+                  'engine': '엔진 업그레이드', 'vehicle': '차량 업그레이드', 'weapons': '무기'}
+        heading.draw(w * .30, h * .86, titles[page], color)
+        labels = {'back': '돌아가기', 'colors': '차량 색상', 'engine': '엔진 업그레이드',
+                  'vehicle': '차량 업그레이드', 'weapons': '무기', 'decrease': '−', 'increase': '+'}
         if page == 'reputation':
-            font.draw(w * .28, h * .62, f'현재 명성: {session_state.reputation}', color)
-            font.draw(w * .28, h * .52, '명성 획득 규칙은 준비 중입니다.', color)
-        else:
+            font.draw(w * .24, h * .62, f'현재 명성: {session_state.reputation}', color)
+            font.draw(w * .24, h * .52, '명성 획득 규칙은 준비 중입니다.', color)
+        elif page == 'colors':
+            font.draw(w * .16, h * .78, '선택한 색상은 다음 주행에 적용됩니다.', color)
+            labels.update({'color_' + key: value for key, value in COLORS.items()})
+        elif page == 'engine':
             engine = Engine(session_state.engine_level)
-            font.draw(w * .35, h * .65, '검은색 밴 · 엔진', color)
+            font.draw(w * .35, h * .65, '밴 · 엔진', color)
             font.draw(w * .40, h * .49, f'Lv. {engine.level} / 10', color)
-            font.draw(w * .22, h * .49, '−', color)
-            font.draw(w * .72, h * .49, '+', color)
             font.draw(w * .30, h * .36, f'최고 속도: {engine.max_speed:.0f}', color)
-        font.draw(w * .41, h * .13, '돌아가기', color)
-        for l, t, r, b in buttons().values():
-            draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h)
-    if page != 'home' and selected in buttons():
-        l, t, r, b = buttons()[selected]
-        draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h)
+        elif page == 'vehicle':
+            font.draw(w * .22, h * .62, '현재 차량: 기본 밴', color)
+            font.draw(w * .22, h * .50, '차량 업그레이드 항목은 준비 중입니다.', color)
+        elif page == 'weapons':
+            for row, text in enumerate(('오일  ·  O 키', '지뢰  ·  I 키', '총알  ·  P 키')):
+                font.draw(w * .30, h * (.65 - row * .13), text, color)
+        for name, (l, t, r, b) in buttons().items():
+            active = selected == name
+            equipped = name == 'color_' + session_state.vehicle_color
+            background = (255, 190, 35) if active else (45, 53, 65)
+            draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h, *background, filled=True)
+            label = labels[name] + (' ✓' if equipped else '')
+            font.draw((l+.02)*w, (1-(t+b)/2)*h, label,
+                      (20, 23, 28) if active else color)
     update_canvas()
 
 
 def finish():
-    global image, font, heading
-    image = font = heading = None
+    global image, font, heading, workshop
+    image = font = heading = workshop = None

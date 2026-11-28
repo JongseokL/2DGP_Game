@@ -1,0 +1,82 @@
+from pathlib import Path
+import os
+from pico2d import load_image, load_font, draw_rectangle, get_canvas_width, get_canvas_height
+import session_state
+from engine import Engine
+
+PAGES = ('maintenance', 'colors', 'engine', 'vehicle', 'weapons')
+TABS = {'colors': '차량 색상', 'engine': '엔진 업그레이드',
+        'vehicle': '차량 업그레이드', 'weapons': '무기'}
+COLORS = {'black': '검정', 'red': '빨강', 'pink': '핑크', 'white': '흰색',
+          'gold': '금색', 'silver': '실버', 'blue': '파랑'}
+SWATCHES = ((35,35,38), (190,40,40), (240,110,165), (240,240,240),
+            (207,164,59), (165,175,185), (45,95,210))
+
+
+class WorkshopUI:
+    def __init__(self):
+        root = Path(__file__).resolve().parent
+        self.preview = load_image(str(root / 'assets/images/ui/van_color_previews_v1.png'))
+        path = str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgunbd.ttf')
+        self.small = load_font(path, 18)
+        self.font = load_font(path, 24)
+        self.heading = load_font(path, 36)
+
+    def buttons(self, page):
+        result = {name: (.03, .24 + i*.12, .25, .33 + i*.12)
+                  for i, name in enumerate(TABS)}
+        if page in ('maintenance', 'colors'):
+            for i, name in enumerate(COLORS):
+                left = .285 + i*.063
+                result['color_' + name] = (left, .73, left+.055, .82)
+        elif page == 'engine':
+            result.update({'decrease': (.32,.74,.40,.82), 'increase': (.62,.74,.70,.82)})
+        result['back'] = (.03,.86,.25,.94)
+        return result
+
+    def draw(self, page, selected, people):
+        w,h = get_canvas_width(),get_canvas_height()
+        draw_rectangle(0,0,w,h,14,19,26,filled=True)
+        self.heading.draw(w*.03,h*.92,'차량 정비', (245,245,245))
+        self.small.draw(w*.29,h*.92,'GARAGE / '+TABS.get(page,'차량 미리보기'),(150,165,180))
+        draw_rectangle(w*.275,h*.27,w*.735,h*.84,26,34,44,filled=True)
+        # Reuse only the engineer region of the existing hub art.
+        iw,ih = people.w,people.h
+        people.clip_draw(int(iw*.69),int(ih*.10),int(iw*.29),int(ih*.72),
+                         w*.87,h*.51,w*.24,h*.65)
+        self.font.draw(w*.79,h*.15,'엔지니어',(255,190,35))
+        self.small.draw(w*.77,h*.10,'출발 전에 준비하세요.',(190,200,210))
+        color = session_state.vehicle_color
+        if page in ('maintenance','colors') and selected and selected.startswith('color_'):
+            color = selected[6:]
+        index = tuple(COLORS).index(color)
+        cw,ch = self.preview.w//4,self.preview.h//2
+        # Margin excludes grid borders; all seven cells share the same camera.
+        self.preview.clip_draw((index%4)*cw+5,(1-index//4)*ch+5,cw-10,ch-10,
+                               w*.505,h*.56,w*.43,w*.43*(ch-10)/(cw-10))
+        self.font.draw(w*.30,h*.79,'BASIC VAN',(245,245,245))
+        self.small.draw(w*.30,h*.32,'색상: '+COLORS[color],(245,245,245))
+        if page in ('maintenance','colors'):
+            self.small.draw(w*.29,h*.12,'클릭 / Enter로 적용 · 다음 주행부터 반영',(190,200,210))
+        elif page == 'engine':
+            engine = Engine(session_state.engine_level)
+            self.font.draw(w*.43,h*.22,f'Lv. {engine.level} / 10',(245,245,245))
+            self.small.draw(w*.30,h*.12,f'최고 속도 {engine.max_speed:.1f}',(190,200,210))
+        elif page == 'vehicle':
+            self.small.draw(w*.30,h*.20,'차량 업그레이드 항목 준비 중',(190,200,210))
+        elif page == 'weapons':
+            self.small.draw(w*.29,h*.20,'오일 [O]   지뢰 [I]   총알 [P]',(245,245,245))
+        labels = dict(TABS, back='돌아가기', decrease='−', increase='+')
+        for name,(l,t,r,b) in self.buttons(page).items():
+            active = selected == name
+            background = (255,190,35) if active else (38,47,59)
+            draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,*background,filled=True)
+            if name.startswith('color_'):
+                key=name[6:];i=tuple(COLORS).index(key)
+                draw_rectangle((l+.008)*w,(1-t-.039)*h,(r-.008)*w,(1-t-.008)*h,*SWATCHES[i],filled=True)
+                label=COLORS[key]+('·' if key==session_state.vehicle_color else '')
+                self.small.draw((l+.004)*w,(1-b+.02)*h,label,(20,23,28) if active else (245,245,245))
+            else:
+                self.font.draw((l+.012)*w,(1-(t+b)/2)*h,labels[name],(20,23,28) if active else (245,245,245))
+            if name == page:
+                draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,255,190,35)

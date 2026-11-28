@@ -12,8 +12,10 @@ class Car:
     STEERING_FRAMES = {-1: 85, 0: 492, 1: 899}
 
     def __init__(self, engine_level=1):
+        filename = ('player_basic_car.png' if session_state.vehicle_color == 'black'
+                    else f'player_van_{session_state.vehicle_color}_sheet_v1.png')
         image_path = (Path(__file__).resolve().parent / 'assets' / 'images'
-                      / 'player' / 'player_basic_car.png')
+                      / 'player' / filename)
         self.image = load_image(str(image_path))
         self.x = 1163 * 1100 / 1350
         self.y = get_canvas_height() / 2
