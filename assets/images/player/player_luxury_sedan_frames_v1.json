@@ -1,0 +1,54 @@
+{
+  "canvas": [
+    1254,
+    1254
+  ],
+  "columns": 3,
+  "rows": 2,
+  "cell_size": [
+    418,
+    627
+  ],
+  "row_order_top_to_bottom": [
+    [
+      "straight",
+      "straight",
+      "straight"
+    ],
+    [
+      "steer_left",
+      "straight",
+      "steer_right"
+    ]
+  ],
+  "crop_origin": "bottom-left",
+  "steering_cells": {
+    "left": [
+      0,
+      0,
+      418,
+      627
+    ],
+    "straight": [
+      418,
+      0,
+      418,
+      627
+    ],
+    "right": [
+      836,
+      0,
+      418,
+      627
+    ]
+  },
+  "files": {
+    "black": "player_luxury_sedan_black_sheet_v1.png",
+    "red": "player_luxury_sedan_red_sheet_v1.png",
+    "pink": "player_luxury_sedan_pink_sheet_v1.png",
+    "white": "player_luxury_sedan_white_sheet_v1.png",
+    "gold": "player_luxury_sedan_gold_sheet_v1.png",
+    "silver": "player_luxury_sedan_silver_sheet_v1.png",
+    "blue": "player_luxury_sedan_blue_sheet_v1.png"
+  }
+}
