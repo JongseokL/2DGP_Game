@@ -97,7 +97,7 @@ def activate(action):
         else:
             # These information pages do not have upgrade/equipment controls yet.
             selected = 'back'
-    elif action in ('model_van', 'model_luxury_sedan'):
+    elif action in ('model_van', 'model_luxury_sedan', 'model_sports_car_01'):
         session_state.vehicle_model = action[6:]
         selected = action
     elif action and action.startswith('color_') and action[6:] in COLORS:

@@ -17,6 +17,8 @@ class Car:
         self.vehicle_model = session_state.vehicle_model
         if self.vehicle_model == 'luxury_sedan':
             filename = f'player_luxury_sedan_{session_state.vehicle_color}_sheet_v1.png'
+        elif self.vehicle_model == 'sports_car_01':
+            filename = f'player_sports_car_01_{session_state.vehicle_color}_sheet_v1.png'
         image_path = (Path(__file__).resolve().parent / 'assets' / 'images'
                       / 'player' / filename)
         self.image = load_image(str(image_path))
@@ -89,10 +91,10 @@ class Car:
     def draw(self):
         # Bottom row: left steering, straight, right steering.
         # Equal crop sizes preserve the sprite scale between poses.
-        if self.vehicle_model == 'luxury_sedan':
+        if self.vehicle_model in ('luxury_sedan', 'sports_car_01'):
             column = self.steer_direction + 1
             self.image.clip_draw(column * 418, 0, 418, 627,
-                                 self.x, self.y, self.width * 418 / 270,
+                                 self.x, self.y, self.width * 418 / (320 if self.vehicle_model == 'sports_car_01' else 270),
                                  self.height * 627 / 552)
             return
         frame_left = self.STEERING_FRAMES[self.steer_direction]
