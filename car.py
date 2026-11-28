@@ -7,6 +7,8 @@ from pico2d import (load_image, get_canvas_width, get_canvas_height,
 
 
 class Car:
+    STEERING_FRAMES = {-1: 85, 0: 492, 1: 899}
+
     def __init__(self, engine_level=1):
         image_path = (Path(__file__).resolve().parent / 'assets' / 'images'
                       / 'player' / 'player_basic_car.png')
@@ -76,6 +78,6 @@ class Car:
     def draw(self):
         # Bottom row: left steering, straight, right steering.
         # Equal crop sizes preserve the sprite scale between poses.
-        frame_left = {-1: 85, 0: 492, 1: 899}[self.steer_direction]
+        frame_left = self.STEERING_FRAMES[self.steer_direction]
         self.image.clip_draw(frame_left, 35, 270, 552,
                              self.x, self.y, self.width, self.height)

@@ -1,0 +1,80 @@
+from pico2d import (get_events, SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE,
+                    clear_canvas, update_canvas)
+from map import Map
+from car import Car
+from civilian import CivilianTraffic
+from crossing import CrossingTraffic
+from junction import JunctionControl
+from oil import OilWeapon
+from mine import MineWeapon
+from bullet import BulletWeapon
+from timer import CountdownTimer
+import game_framework
+import game_world
+from hud import EngineDisplay
+
+engine_level = 1
+road_map = player_car = traffic = crossing_traffic = junction = None
+oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None
+weapons = ()
+
+
+def init():
+    global road_map, player_car, traffic, crossing_traffic, junction
+    global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons
+    game_world.clear()
+    road_map = Map()
+    player_car = Car(engine_level=engine_level)
+    traffic = CivilianTraffic()
+    crossing_traffic = CrossingTraffic(traffic.assets)
+    junction = JunctionControl()
+    oil_weapon = OilWeapon()
+    mine_weapon = MineWeapon()
+    bullet_weapon = BulletWeapon()
+    countdown_timer = CountdownTimer()
+    weapons = (oil_weapon, mine_weapon, bullet_weapon)
+    game_world.add_object(road_map, 0)
+    game_world.add_objects((oil_weapon, mine_weapon, traffic, crossing_traffic,
+                            bullet_weapon, player_car), 1)
+    game_world.add_objects((countdown_timer,
+                           EngineDisplay(player_car, countdown_timer.font)), 2)
+
+
+def handle_events():
+    for event in get_events():
+        if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
+            game_framework.quit()
+            return
+        player_car.handle_event(event)
+        for weapon in weapons:
+            weapon.handle_event(event, player_car)
+
+
+def update():
+    frame_time = game_framework.frame_time
+    # Keep dependent simulation steps in their original order.
+    countdown_timer.update()
+    player_car.update(frame_time)
+    road_map.update(player_car.travel_distance)
+    oil_weapon.update(frame_time, player_car.travel_distance)
+    mine_weapon.update(frame_time, player_car.travel_distance)
+    bullet_weapon.update(frame_time)
+    intersections = road_map.visible_intersections()
+    junction.begin_frame(frame_time, player_car.travel_distance, intersections,
+                         traffic.cars, crossing_traffic.cars)
+    traffic.update(frame_time, player_car.travel_distance, player_car, junction)
+    crossing_traffic.update(frame_time, player_car.travel_distance, intersections, player_car, junction)
+
+def render():
+    clear_canvas()
+    game_world.render()
+    update_canvas()
+
+
+def finish():
+    global road_map, player_car, traffic, crossing_traffic, junction
+    global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons
+    game_world.clear()
+    weapons = ()
+    road_map = player_car = traffic = crossing_traffic = junction = None
+    oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None

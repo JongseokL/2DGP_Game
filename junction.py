@@ -75,7 +75,6 @@ class JunctionControl:
     def keep_queue_spacing(cars, dt, axis):
         groups = {}
         for car in cars:
-            approaching = False
             key = (car.direction, car.lane, car.tile if axis == 'x' else None)
             groups.setdefault(key, []).append(car)
         for group in groups.values():

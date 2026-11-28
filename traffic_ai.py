@@ -10,14 +10,17 @@ DECELERATION = 500.0
 def update_traffic_speeds(cars, dt, axis, player=None):
     if dt <= 0:
         return
+    groups = {}
+    for car in cars:
+        key = (car.direction, car.lane, car.tile if axis == 'x' else None)
+        groups.setdefault(key, []).append(car)
     decisions = []
     for car in cars:
         leaders = []
         position = getattr(car, axis)
-        for other in cars:
-            if other is car or other.direction != car.direction or other.lane != car.lane:
-                continue
-            if axis == 'x' and other.tile != car.tile:
+        key = (car.direction, car.lane, car.tile if axis == 'x' else None)
+        for other in groups[key]:
+            if other is car:
                 continue
             ahead = (getattr(other, axis) - position) * car.direction
             gap = ahead - (car.height + other.height) / 2

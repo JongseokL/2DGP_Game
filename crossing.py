@@ -54,7 +54,9 @@ class CrossingTraffic:
                 key = (tile, lane)
                 active.add(key)
                 y = bottom + (1086 - source_y) * height / 1086
-                self.timers[key] = self.timers.get(key, random.uniform(0.1, 0.6)) - dt
+                if key not in self.timers:
+                    self.timers[key] = random.uniform(0.1, 0.6)
+                self.timers[key] -= dt
                 if not 26 <= y <= height - 26 or self.timers[key] > 0:
                     continue
                 same_lane = [c for c in self.cars if c.tile == tile and c.lane == lane]
