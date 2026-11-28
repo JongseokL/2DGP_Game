@@ -24,7 +24,7 @@ class CountdownTimer:
         seconds = math.ceil(self.remaining)
         minutes, seconds = divmod(seconds, 60)
         text = f'TIME {minutes:02d}:{seconds:02d}'
-        x, y = get_canvas_width() - 220, 35
+        x, y = get_canvas_width() - 220, 65
         color = (255, 90, 90) if self.remaining <= 10 else (255, 255, 255)
         self.font.draw(x + 2, y - 2, text, (0, 0, 0))
         self.font.draw(x, y, text, color)

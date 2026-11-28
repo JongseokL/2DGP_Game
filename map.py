@@ -14,10 +14,13 @@ class Map:
         self.intersection_image = load_image(str(root / 'road_intersection_matched_v2.png'))
         self.scroll = 0.0
         self.tile_index = 0
+        self.total_distance = 0.0
 
     def update(self, distance):
         # Advance only by actual travel, so braking also pauses map progression.
-        self.scroll += max(0.0, distance)
+        distance = max(0.0, distance)
+        self.total_distance += distance
+        self.scroll += distance
         height = get_canvas_height()
         while self.scroll >= height:
             self.scroll -= height

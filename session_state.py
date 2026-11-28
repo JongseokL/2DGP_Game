@@ -1,3 +1,6 @@
 # Shared for the current application session; no save-file system yet.
 engine_level = 1
 reputation = 0
+
+# Currency rewards and spending rules are not implemented yet.
+currency = 0

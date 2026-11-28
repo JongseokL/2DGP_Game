@@ -11,7 +11,7 @@ from bullet import BulletWeapon
 from timer import CountdownTimer
 import game_framework
 import game_world
-from hud import EngineDisplay
+from hud import RaceHUD
 
 engine_level = 1
 road_map = player_car = traffic = crossing_traffic = junction = None
@@ -36,8 +36,7 @@ def init():
     game_world.add_object(road_map, 0)
     game_world.add_objects((oil_weapon, mine_weapon, traffic, crossing_traffic,
                             bullet_weapon, player_car), 1)
-    game_world.add_objects((countdown_timer,
-                           EngineDisplay(player_car, countdown_timer.font)), 2)
+    game_world.add_object(RaceHUD(road_map, countdown_timer), 2)
 
 
 def handle_events():
