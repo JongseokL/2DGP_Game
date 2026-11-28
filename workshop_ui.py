@@ -16,7 +16,8 @@ SWATCHES = ((35,35,38), (190,40,40), (240,110,165), (240,240,240),
 class WorkshopUI:
     def __init__(self):
         root = Path(__file__).resolve().parent
-        self.preview = load_image(str(root / 'assets/images/ui/van_color_previews_v1.png'))
+        self.background = load_image(str(root / 'assets/images/ui/garage_empty_v1.png'))
+        self.preview = load_image(str(root / 'assets/images/ui/van_color_previews_transparent_v2.png'))
         path = str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgunbd.ttf')
         self.small = load_font(path, 18)
         self.font = load_font(path, 24)
@@ -36,14 +37,9 @@ class WorkshopUI:
 
     def draw(self, page, selected, people):
         w,h = get_canvas_width(),get_canvas_height()
-        draw_rectangle(0,0,w,h,14,19,26,filled=True)
+        self.background.draw(w / 2, h / 2, w, h)
         self.heading.draw(w*.03,h*.92,'차량 정비', (245,245,245))
         self.small.draw(w*.29,h*.92,'GARAGE / '+TABS.get(page,'차량 미리보기'),(150,165,180))
-        draw_rectangle(w*.275,h*.27,w*.735,h*.84,26,34,44,filled=True)
-        # Reuse only the engineer region of the existing hub art.
-        iw,ih = people.w,people.h
-        people.clip_draw(int(iw*.69),int(ih*.10),int(iw*.29),int(ih*.72),
-                         w*.87,h*.51,w*.24,h*.65)
         self.font.draw(w*.79,h*.15,'엔지니어',(255,190,35))
         self.small.draw(w*.77,h*.10,'출발 전에 준비하세요.',(190,200,210))
         color = session_state.vehicle_color
@@ -51,7 +47,7 @@ class WorkshopUI:
             color = selected[6:]
         index = tuple(COLORS).index(color)
         cw,ch = self.preview.w//4,self.preview.h//2
-        # Margin excludes grid borders; all seven cells share the same camera.
+        # Transparent color atlas; all seven cells share the same camera.
         self.preview.clip_draw((index%4)*cw+5,(1-index//4)*ch+5,cw-10,ch-10,
                                w*.505,h*.56,w*.43,w*.43*(ch-10)/(cw-10))
         self.font.draw(w*.30,h*.79,'BASIC VAN',(245,245,245))

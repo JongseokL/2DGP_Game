@@ -87,7 +87,14 @@ def activate(action):
         selected = 'back' if page == 'reputation' else 'colors'
     elif action in ('colors', 'engine', 'vehicle', 'weapons'):
         page = action
-        selected = next(iter(buttons()))
+        # Enter the page's controls instead of returning focus to the sidebar.
+        if page == 'colors':
+            selected = 'color_' + session_state.vehicle_color
+        elif page == 'engine':
+            selected = 'increase' if session_state.engine_level < Engine.MAX_LEVEL else 'decrease'
+        else:
+            # These information pages do not have upgrade/equipment controls yet.
+            selected = 'back'
     elif action and action.startswith('color_') and action[6:] in COLORS:
         selected = action
         session_state.vehicle_color = action[6:]
@@ -98,6 +105,7 @@ def activate(action):
             selected = 'agent' if page == 'reputation' else 'engineer'
             page = 'home'
     elif action in ('decrease', 'increase'):
+        selected = action
         step = 1 if action == 'increase' else -1
         session_state.engine_level = max(Engine.MIN_LEVEL, min(Engine.MAX_LEVEL,
                                                     session_state.engine_level + step))
