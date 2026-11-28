@@ -39,6 +39,11 @@ def run(start_mode):
                 previous = time.perf_counter()
                 continue
             mode.update()
+            if not running:
+                break
+            if stack[-1] is not mode:
+                previous = time.perf_counter()
+                continue
             mode.render()
             delay(0.01)
     finally:

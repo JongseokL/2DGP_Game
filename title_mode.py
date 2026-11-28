@@ -1,5 +1,6 @@
 from pico2d import get_events, SDL_QUIT, clear_canvas, update_canvas
 import game_framework
+import session_state
 from title_menu import TitleMenu
 
 menu = None
@@ -8,6 +9,7 @@ menu = None
 def init():
     global menu
     menu = TitleMenu()
+    menu.engine_level = session_state.engine_level
 
 
 def handle_events():
@@ -17,9 +19,9 @@ def handle_events():
             game_framework.quit()
             return
         if action == 'start':
-            import play_mode
-            play_mode.engine_level = menu.engine_level
-            game_framework.change_mode(play_mode)
+            import hub_mode
+            session_state.engine_level = menu.engine_level
+            game_framework.change_mode(hub_mode)
             return
 
 

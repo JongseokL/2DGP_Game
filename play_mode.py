@@ -42,8 +42,11 @@ def init():
 
 def handle_events():
     for event in get_events():
-        if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
+        if event.type == SDL_QUIT:
             game_framework.quit()
+            return
+        if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
+            return_to_hub()
             return
         player_car.handle_event(event)
         for weapon in weapons:
@@ -54,6 +57,9 @@ def update():
     frame_time = game_framework.frame_time
     # Keep dependent simulation steps in their original order.
     countdown_timer.update()
+    if countdown_timer.remaining <= 0:
+        return_to_hub()
+        return
     player_car.update(frame_time)
     road_map.update(player_car.travel_distance)
     oil_weapon.update(frame_time, player_car.travel_distance)
@@ -78,3 +84,10 @@ def finish():
     weapons = ()
     road_map = player_car = traffic = crossing_traffic = junction = None
     oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None
+
+
+def return_to_hub():
+    import session_state
+    import hub_mode
+    session_state.engine_level = player_car.engine_level
+    game_framework.change_mode(hub_mode)
