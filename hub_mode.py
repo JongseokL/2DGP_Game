@@ -76,7 +76,7 @@ def handle_events():
             game_framework.quit()
             return
         if event.type == SDL_MOUSEMOTION:
-            selected = hit_test(event.x, event.y)
+            selected = hit_test(event.x, event.y) or selected
         elif event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
             action = hit_test(event.x, event.y)
         elif event.type == SDL_KEYDOWN:
@@ -104,10 +104,19 @@ def render():
         heading.draw(w * .04, h * .92, 'PURSUIT  |  출발 준비', (245, 245, 245))
         for name, role, label in ROLES:
             left = buttons()[name][0]
-            color = (255, 196, 70) if selected == name else (245, 245, 245)
+            active = selected == name
+            right = buttons()[name][2]
+            background = (255, 190, 35) if active else (18, 24, 33)
+            draw_rectangle(w * left, h * .09, w * right, h * .19,
+                           *background, filled=True)
+            color = (20, 23, 28) if active else (245, 245, 245)
             font.draw(w * (left + .04), h * .15, role, color)
             font.draw(w * (left + .04), h * .10, label, color)
-        font.draw(w * .05, h * .035, '타이틀로', (230, 230, 230))
+        if selected == 'title':
+            l, t, r, b = buttons()['title']
+            draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h, 255, 190, 35, filled=True)
+        font.draw(w * .05, h * .035, '타이틀로',
+                  (20, 23, 28) if selected == 'title' else (230, 230, 230))
     else:
         color = (25, 30, 40)
         heading.draw(w * .35, h * .83, '명성' if page == 'reputation' else '차량 정비', color)
@@ -124,7 +133,7 @@ def render():
         font.draw(w * .41, h * .13, '돌아가기', color)
         for l, t, r, b in buttons().values():
             draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h)
-    if selected in buttons():
+    if page != 'home' and selected in buttons():
         l, t, r, b = buttons()[selected]
         draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h)
     update_canvas()

@@ -9,7 +9,7 @@ from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
 class TitleMenu:
     def __init__(self):
         root = Path(__file__).resolve().parent
-        self.image = load_image(str(root / 'assets/images/ui/title_screen_v1.png'))
+        self.image = load_image(str(root / 'assets/images/ui/title_background_v2.png'))
         font = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgunbd.ttf'
         self.font = load_font(str(font), 30)
         self.heading_font = load_font(str(font), 44)
@@ -64,7 +64,7 @@ class TitleMenu:
                 elif event.key == SDLK_RETURN:
                     return self.activate(self.hover)
         elif event.type == SDL_MOUSEMOTION:
-            self.hover = self.hit_test(event.x, event.y)
+            self.hover = self.hit_test(event.x, event.y) or self.hover
         elif event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
             return self.activate(self.hit_test(event.x, event.y))
         return None
@@ -73,6 +73,15 @@ class TitleMenu:
         width, height = get_canvas_width(), get_canvas_height()
         if self.page == 'title':
             self.image.draw(width / 2, height / 2, width, height)
+            for name, label in (('start', '게임 시작'), ('settings', '설정'), ('quit', '종료')):
+                left, top, right, bottom = self.buttons()[name]
+                active = self.hover == name
+                background = (255, 190, 35) if active else (18, 24, 33)
+                foreground = (20, 23, 28) if active else (245, 245, 245)
+                draw_rectangle(left * width, (1-bottom) * height,
+                               right * width, (1-top) * height, *background, filled=True)
+                self.heading_font.draw((left + .04) * width,
+                                       (1-(top+bottom)/2) * height, label, foreground)
         else:
             self.heading_font.draw(width * 0.44, height * 0.80, '설정', (25, 30, 40))
             self.font.draw(width * 0.36, height * 0.64, '시작 엔진 레벨', (25, 30, 40))
@@ -84,7 +93,7 @@ class TitleMenu:
                                right * width, (1-top) * height)
                 self.font.draw((left + 0.03) * width, (1-(top+bottom)/2) * height,
                                label, (25, 30, 40))
-        if self.hover in self.buttons():
+        if self.page != 'title' and self.hover in self.buttons():
             left, top, right, bottom = self.buttons()[self.hover]
             draw_rectangle(left * width, (1-bottom) * height,
                            right * width, (1-top) * height)
