@@ -17,6 +17,7 @@ class WorkshopUI:
     def __init__(self):
         root = Path(__file__).resolve().parent
         self.background = load_image(str(root / 'assets/images/ui/garage_empty_v1.png'))
+        self.sports2_preview = load_image(str(root / 'assets/images/ui/sports_car_02_color_previews_v1.png'))
         self.sports_preview = load_image(str(root / 'assets/images/ui/sports_car_01_color_previews_v1.png'))
         self.sedan_preview = load_image(str(root / 'assets/images/ui/sedan_color_previews_v1.png'))
         self.preview = load_image(str(root / 'assets/images/ui/van_color_previews_transparent_v2.png'))
@@ -33,9 +34,10 @@ class WorkshopUI:
                 left = .285 + i*.063
                 result['color_' + name] = (left, .73, left+.055, .82)
         elif page == 'vehicle':
-            result.update({'model_van': (.28,.73,.42,.82),
-                           'model_luxury_sedan': (.435,.73,.575,.82),
-                           'model_sports_car_01': (.59,.73,.74,.82)})
+            result.update({'model_van': (.28,.71,.50,.78),
+                           'model_luxury_sedan': (.52,.71,.74,.78),
+                           'model_sports_car_01': (.28,.80,.50,.87),
+                           'model_sports_car_02': (.52,.80,.74,.87)})
         elif page == 'engine':
             result.update({'decrease': (.32,.74,.40,.82), 'increase': (.62,.74,.70,.82)})
         result['back'] = (.03,.86,.25,.94)
@@ -52,10 +54,10 @@ class WorkshopUI:
         if page in ('maintenance','colors') and selected and selected.startswith('color_'):
             color = selected[6:]
         model = session_state.vehicle_model
-        if page == 'vehicle' and selected in ('model_van', 'model_luxury_sedan', 'model_sports_car_01'):
+        if page == 'vehicle' and selected in ('model_van', 'model_luxury_sedan', 'model_sports_car_01', 'model_sports_car_02'):
             model = selected[6:]
         atlas = {'van': self.preview, 'luxury_sedan': self.sedan_preview,
-                 'sports_car_01': self.sports_preview}[model]
+                 'sports_car_01': self.sports_preview, 'sports_car_02': self.sports2_preview}[model]
         index = tuple(COLORS).index(color)
         # Use proportional cell boundaries so odd image dimensions do not shift colors.
         column, row = index % 4, index // 4
@@ -63,7 +65,7 @@ class WorkshopUI:
         bottom, top = round((1-row) * atlas.h / 2), round((2-row) * atlas.h / 2)
         cw, ch = right-left, top-bottom
         atlas.clip_draw(left, bottom, cw, ch, w*.505, h*.56, w*.43, w*.43*ch/cw)
-        self.font.draw(w*.30,h*.79,{'van': '기본 밴', 'luxury_sedan': '고급 세단', 'sports_car_01': '스포츠카 1'}[model],(245,245,245))
+        self.font.draw(w*.30,h*.79,{'van': '기본 밴', 'luxury_sedan': '고급 세단', 'sports_car_01': '스포츠카 1', 'sports_car_02': '스포츠카 2'}[model],(245,245,245))
         self.small.draw(w*.30,h*.32,'색상: '+COLORS[color],(245,245,245))
         if page in ('maintenance','colors'):
             self.small.draw(w*.29,h*.12,'클릭 / Enter로 적용 · 다음 주행부터 반영',(190,200,210))
@@ -72,11 +74,11 @@ class WorkshopUI:
             self.font.draw(w*.43,h*.22,f'Lv. {engine.level} / 10',(245,245,245))
             self.small.draw(w*.30,h*.12,f'최고 속도 {engine.max_speed:.1f}',(190,200,210))
         elif page == 'vehicle':
-            self.small.draw(w*.29,h*.12,'클릭 / Enter로 선택 · 다음 주행부터 적용',(190,200,210))
+            self.small.draw(w*.29,h*.08,'클릭 / Enter로 선택 · 다음 주행부터 적용',(190,200,210))
         elif page == 'weapons':
             self.small.draw(w*.29,h*.20,'오일 [O]   지뢰 [I]   총알 [P]',(245,245,245))
         labels = dict(TABS, back='돌아가기', decrease='−', increase='+',
-                      model_van='기본 밴', model_luxury_sedan='고급 세단', model_sports_car_01='스포츠카 1')
+                      model_van='기본 밴', model_luxury_sedan='고급 세단', model_sports_car_01='스포츠카 1', model_sports_car_02='스포츠카 2')
         for name,(l,t,r,b) in self.buttons(page).items():
             active = selected == name
             background = (255,190,35) if active else (38,47,59)

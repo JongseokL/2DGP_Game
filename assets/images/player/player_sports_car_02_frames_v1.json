@@ -1,0 +1,59 @@
+{
+  "reference": "Ferrari 849 Testarossa inspired",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "columns": 3,
+  "rows": 2,
+  "cell_size": [
+    418,
+    627
+  ],
+  "row_order_top_to_bottom": [
+    [
+      "straight",
+      "straight",
+      "straight"
+    ],
+    [
+      "steer_left",
+      "straight",
+      "steer_right"
+    ]
+  ],
+  "crop_origin": "bottom-left",
+  "steering_cells": {
+    "left": [
+      0,
+      0,
+      418,
+      627
+    ],
+    "straight": [
+      418,
+      0,
+      418,
+      627
+    ],
+    "right": [
+      836,
+      0,
+      418,
+      627
+    ]
+  },
+  "files": {
+    "black": "player_sports_car_02_black_sheet_v1.png",
+    "red": "player_sports_car_02_red_sheet_v1.png",
+    "pink": "player_sports_car_02_pink_sheet_v1.png",
+    "white": "player_sports_car_02_white_sheet_v1.png",
+    "gold": "player_sports_car_02_gold_sheet_v1.png",
+    "silver": "player_sports_car_02_silver_sheet_v1.png",
+    "blue": "player_sports_car_02_blue_sheet_v1.png"
+  },
+  "generation": {
+    "tool": "built-in image_gen",
+    "prompt": "Ferrari 849 Testarossa inspired modern top-down car, transparent 1254x1254, 3 columns x 2 rows, straight and left/right steering. Recolor body to black, red, pink, white, gold, silver, blue while retaining layout."
+  }
+}
