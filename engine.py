@@ -1,7 +1,7 @@
 class Engine:
     MIN_LEVEL = 1
     MAX_LEVEL = 10
-    BASE_MAX_SPEED = 320.0
+    BASE_MAX_SPEED = 384.0
     BASE_ACCELERATION = 240.0
     LEVEL_BONUS = 0.2
 

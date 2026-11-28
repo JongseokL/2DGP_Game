@@ -16,7 +16,7 @@ class CivilianCar:
         centers = (856, 981, 1113, 1247) if direction == 1 else (201, 336, 468, 592)
         self.x = centers[lane] * get_canvas_width() / 1448
         self.y = y
-        self.base_speed = 180.0 if direction == 1 else 210.0
+        self.base_speed = 216.0 if direction == 1 else 252.0
         self.speed = self.base_speed
         scale = min(62 / clip[2], 138 / clip[3])
         self.width, self.height = clip[2] * scale, clip[3] * scale
@@ -53,7 +53,7 @@ class CivilianTraffic:
             self.spawn_timers[direction] -= frame_time
             if self.spawn_timers[direction] > 0:
                 continue
-            relative_speed = direction * (180 if direction == 1 else 210) - player_speed
+            relative_speed = direction * (216 if direction == 1 else 252) - player_speed
             # Avoid accumulating off-screen cars at matching speeds.
             if abs(relative_speed) < 10:
                 continue

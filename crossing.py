@@ -13,7 +13,7 @@ class CrossingCar:
         self.width, self.height = clip[2] * scale, clip[3] * scale
         self.x = -self.height / 2 if direction == 1 else get_canvas_width() + self.height / 2
         self.y = y
-        self.base_speed = 250.0
+        self.base_speed = 300.0
         self.speed = self.base_speed
 
     def update(self, dt, road_distance):

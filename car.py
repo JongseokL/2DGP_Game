@@ -25,7 +25,7 @@ class Car:
         self.engine = Engine(engine_level)
         self.braking = 640.0
         self.coasting = 100.0
-        self.steer_speed = 260.0
+        self.steer_speed = 312.0
         self.steer_direction = 0
 
     @property
