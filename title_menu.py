@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
                     SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_KEYDOWN,
-                    SDLK_ESCAPE, draw_rectangle)
+                    SDLK_ESCAPE, SDLK_UP, SDLK_DOWN, SDLK_RETURN, draw_rectangle)
 
 
 class TitleMenu:
@@ -15,7 +15,7 @@ class TitleMenu:
         self.heading_font = load_font(str(font), 44)
         self.page = 'title'
         self.engine_level = 1
-        self.hover = None
+        self.hover = 'start'
 
     def buttons(self):
         # Normalized coordinates measured from the top-left of the title image.
@@ -32,27 +32,41 @@ class TitleMenu:
         return next((name for name, (left, top, right, bottom) in self.buttons().items()
                      if left <= x <= right and top <= y <= bottom), None)
 
+    def activate(self, action):
+        if self.page == 'title':
+            if action == 'settings':
+                self.page, self.hover = 'settings', None
+            elif action in ('start', 'quit'):
+                return action
+        elif action == 'back':
+            self.page, self.hover = 'title', 'settings'
+        elif action == 'decrease':
+            self.engine_level = max(1, self.engine_level - 1)
+        elif action == 'increase':
+            self.engine_level = min(10, self.engine_level + 1)
+        return None
+
     def handle_event(self, event):
-        if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
-            if self.page == 'settings':
-                self.page, self.hover = 'title', None
-            else:
-                return 'quit'
+        if event.type == SDL_KEYDOWN:
+            if event.key == SDLK_ESCAPE:
+                if self.page == 'settings':
+                    self.page, self.hover = 'title', 'settings'
+                else:
+                    return 'quit'
+            elif self.page == 'title':
+                if event.key in (SDLK_UP, SDLK_DOWN):
+                    names = tuple(self.buttons())
+                    if self.hover not in names:
+                        self.hover = names[0 if event.key == SDLK_DOWN else -1]
+                    else:
+                        step = 1 if event.key == SDLK_DOWN else -1
+                        self.hover = names[(names.index(self.hover) + step) % len(names)]
+                elif event.key == SDLK_RETURN:
+                    return self.activate(self.hover)
         elif event.type == SDL_MOUSEMOTION:
             self.hover = self.hit_test(event.x, event.y)
         elif event.type == SDL_MOUSEBUTTONDOWN and event.button == 1:
-            action = self.hit_test(event.x, event.y)
-            if self.page == 'title':
-                if action == 'settings':
-                    self.page, self.hover = 'settings', None
-                elif action in ('start', 'quit'):
-                    return action
-            elif action == 'back':
-                self.page, self.hover = 'title', None
-            elif action == 'decrease':
-                self.engine_level = max(1, self.engine_level - 1)
-            elif action == 'increase':
-                self.engine_level = min(10, self.engine_level + 1)
+            return self.activate(self.hit_test(event.x, event.y))
         return None
 
     def draw(self):
