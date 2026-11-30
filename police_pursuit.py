@@ -16,6 +16,8 @@ class PoliceCar:
         self.vehicle_kind = vehicle_kind
         self.width, self.height = (64.0,196.0) if vehicle_kind=='bus' else (57.0,116.0)
         self.x = max(45, min(get_canvas_width()-45, player.x+self.rng.uniform(-150,150)))
+        if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map')=='rural':
+            self.x=max(322*get_canvas_width()/1448+self.width/2, min(1126*get_canvas_width()/1448-self.width/2,self.x))
         self.engine = Engine(stage_config.POLICE_ENGINE_LEVEL)
         self.max_speed = self.engine.max_speed * stage_config.POLICE_SPEED_MULTIPLIER
         self.tracking_time = 0.0
@@ -221,6 +223,8 @@ class PolicePursuit:
             car.speed = car.max_speed
             # 진입 지점이 겹치지 않도록 가능한 후보 중 가장 여유 있는 곳을 고른다.
             candidates = [random.uniform(60,get_canvas_width()-60) for _ in range(12)]
+            if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map')=='rural':
+                candidates=[random.uniform(322*get_canvas_width()/1448+car.width/2,1126*get_canvas_width()/1448-car.width/2) for _ in range(12)]
             car.x = max(candidates, key=lambda x: min(
                 (abs(x-other.x)+abs(car.y-other.y) for other in self.cars), default=1000))
             self.cars.append(car)

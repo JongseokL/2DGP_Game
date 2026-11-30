@@ -107,7 +107,8 @@ def update():
     vehicle_damage.walls(vehicles, before, frame_time, player_car, crossing_traffic.cars+roadblocks.cars)
     player_car.travel_distance = vehicle_collision.resolve(
         vehicles, before, frame_time, player_car.travel_distance,
-        player_car, crossing_traffic.cars + roadblocks.cars, on_collision=stage_income.collision)
+        player_car, crossing_traffic.cars + roadblocks.cars, on_collision=stage_income.collision, walls=road_map.collision_walls())
+    stage_income.reward_destroyed_police(vehicles)
     road_map.update(player_car.travel_distance)
     oil_weapon.update(frame_time, player_car.travel_distance)
     mine_weapon.update(frame_time, player_car.travel_distance)

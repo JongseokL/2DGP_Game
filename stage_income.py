@@ -40,3 +40,19 @@ class StageIncome:
         self.notifications.append((loss,self.time,rate))
         self.notifications = self.notifications[-3:]
         return loss
+
+
+    def reward_destroyed_police(self, vehicles):
+        for car in vehicles:
+            kind = getattr(car, 'vehicle_kind', None)
+            if (kind not in ('compact','bus') or not getattr(car,'destroyed',False)
+                    or not getattr(car,'player_damaged',False) or getattr(car,'bounty_paid',False)):
+                continue
+            car.bounty_paid = True
+            rate = .10 if kind == 'bus' else .05
+            reward = round(self.starting_amount*rate)
+            self.amount += reward
+            session_state.currency += reward
+            # 알림의 음수 손실은 획득 금액을 뜻한다.
+            self.notifications.append((-reward,self.time,rate))
+            self.notifications = self.notifications[-3:]

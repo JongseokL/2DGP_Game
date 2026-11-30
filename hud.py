@@ -42,7 +42,9 @@ class RaceHUD:
                 alpha = min(1.0,max(0.0,(1.6-age)/.55))
                 color = tuple(int(v*alpha) for v in (255,115,105))
                 y = 86+index*25+age*14
-                text = f'− ${loss:,}  ({rate*100:.1f}%)'
+                if loss < 0:
+                    color = tuple(round(c*alpha) for c in (125,235,180))
+                text = f'+ ${-loss:,}  경찰 격파' if loss<0 else f'− ${loss:,}  ({rate*100:.1f}%)'
                 self.small_font.draw(17,y-1,text,(0,0,0))
                 self.small_font.draw(16,y,text,color)
         left, right = width * .26, width * .75

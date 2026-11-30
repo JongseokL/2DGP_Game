@@ -43,8 +43,8 @@ class Map:
         if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map') != 'rural':
             return
         width, height = get_canvas_width(), get_canvas_height()
-        # 시골 원본의 흰 도로 경계 안쪽. 차체 전체가 도로 안에 머무른다.
-        left, right = 448*width/1448, 1000*width/1448
+        # 시골 원본의 돌담 안쪽. 흰 선 바깥 갓길도 주행할 수 있다.
+        left, right = 322*width/1448, 1126*width/1448
         half_w, half_h = player.width/2, player.height/2
         in_main = left+half_w <= previous_x <= right-half_w
         distance = player.travel_distance
@@ -64,6 +64,22 @@ class Map:
         if not crossing_open:
             player.x = max(left+half_w, min(right-half_w, player.x))
 
+    def collision_walls(self):
+        if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map') != 'rural':return []
+        w,h=get_canvas_width(),get_canvas_height()
+        walls=[]
+        # 교차로의 좌우 통로만 열고 돌담 바깥 지형은 고정 충돌체로 취급한다.
+        for offset in (-1,0,1,2):
+            tile=self.tile_index+offset;bottom=-self.scroll+h*offset
+            spans=[(bottom,bottom+h)]
+            if self.image_for_tile(tile) is self.intersection_image:
+                spans=[(bottom,bottom+(1086-675)*h/1086),
+                       (bottom+(1086-415)*h/1086,bottom+h)]
+            for low,high in spans:
+                walls.extend((StoneWall(-w,low,322*w/1448,high),
+                              StoneWall(1126*w/1448,low,2*w,high)))
+        return walls
+
     def draw(self):
         width, height = get_canvas_width(), get_canvas_height()
         # A tile keeps its image while entering, crossing and leaving the screen.
@@ -71,3 +87,13 @@ class Map:
             image = self.image_for_tile(self.tile_index + offset)
             y = -self.scroll + height * (offset + 0.5)
             image.draw(width / 2, y, width, height)
+
+
+class StoneWall:
+    is_wall = True
+    speed = 0.0
+    def __init__(self, left, bottom, right, top):
+        self.x=(left+right)/2;self.y=(bottom+top)/2
+        self.width=right-left;self.height=top-bottom
+    def get_bb(self):
+        return self.x-self.width/2,self.y-self.height/2,self.x+self.width/2,self.y+self.height/2

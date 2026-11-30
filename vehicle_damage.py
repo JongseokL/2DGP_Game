@@ -7,7 +7,8 @@ STRONG_IMPACT = 240.0
 def damage(car, speed):
     if getattr(car,'destroyed',False) or hasattr(car,'vehicle_model') or speed < STRONG_IMPACT:return
     car.hard_hits = getattr(car,'hard_hits',0)+1
-    if car.hard_hits >= (4 if hasattr(car,'vehicle_kind') else 3):
+    kind = wreck_images.kind_for(car)
+    if car.hard_hits >= (8 if kind in ('police_bus','civilian_truck') else 5):
         wreck_images.mark_destroyed(car)
         car.speed=0.0
         if hasattr(car,'lateral_speed'):car.lateral_speed=0.0
@@ -29,6 +30,7 @@ def contact(a,b,speed,player):
     other=b if a is player else a
     contacts=getattr(other,'damage_contacts',{})
     if player not in contacts and speed>=STRONG_IMPACT:
+        other.player_damaged = True
         damage(other,speed);contacts[player]=True
     other.damage_contacts=contacts
 
