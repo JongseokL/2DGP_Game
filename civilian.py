@@ -1,5 +1,6 @@
 from pathlib import Path
 import random
+import impact_motion
 from traffic_ai import update_traffic_speeds
 
 from pico2d import load_image, get_canvas_width, get_canvas_height
@@ -25,12 +26,10 @@ class CivilianCar:
         self.y += self.direction * self.speed * frame_time - road_distance
 
     def get_bb(self):
-        # LEC17: 차량을 감싸는 사각형 경계 상자.
-        return (self.x-self.width/2, self.y-self.height/2,
-                self.x+self.width/2, self.y+self.height/2)
+        return impact_motion.get_bb(self)
 
     def draw(self):
-        self.image.clip_draw(*self.clip, self.x, self.y, self.width, self.height)
+        impact_motion.draw(self.image, self.clip, self)
 
 
 class CivilianTraffic:

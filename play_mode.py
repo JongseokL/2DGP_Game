@@ -13,10 +13,11 @@ from timer import CountdownTimer
 import game_framework
 import game_world
 import vehicle_collision
+import impact_motion
 from hud import RaceHUD
 
 engine_level = 1
-police_count = 1
+police_count = 2
 police_pursuit = None
 road_map = player_car = traffic = crossing_traffic = junction = None
 oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None
@@ -69,6 +70,7 @@ def update():
         return_to_hub()
         return
     vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars
+    impact_motion.prepare(vehicles, frame_time, player_car)
     before = vehicle_collision.snapshot(vehicles)
     player_car.update(frame_time)
     police_pursuit.update(frame_time, player_car)
@@ -78,6 +80,7 @@ def update():
     traffic.update(frame_time, player_car.travel_distance, player_car, junction)
     crossing_traffic.update(frame_time, player_car.travel_distance, intersections, player_car, junction)
     vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars
+    impact_motion.move(vehicles, frame_time, player_car)
     player_car.travel_distance = vehicle_collision.resolve(
         vehicles, before, frame_time, player_car.travel_distance,
         player_car, crossing_traffic.cars)

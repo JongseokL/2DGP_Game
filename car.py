@@ -86,9 +86,10 @@ class Car:
         self.y = max(half_height, min(get_canvas_height() - half_height, self.y))
 
     def get_bb(self):
-        # LEC17: 차량을 감싸는 사각형 경계 상자.
-        return (self.x-self.width/2, self.y-self.height/2,
-                self.x+self.width/2, self.y+self.height/2)
+        # LEC17 AABB: 투명 여백/사이드미러를 제외한 차체 중심부.
+        half_width, half_height = self.width*.88/2, self.height*.94/2
+        return (self.x-half_width, self.y-half_height,
+                self.x+half_width, self.y+half_height)
 
     def draw(self):
         # Bottom row: left steering, straight, right steering.

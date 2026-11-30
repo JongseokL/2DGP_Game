@@ -1,4 +1,5 @@
 import math
+import impact_motion
 import random
 from traffic_ai import update_traffic_speeds
 
@@ -21,15 +22,12 @@ class CrossingCar:
         self.y -= road_distance
 
     def get_bb(self):
-        # 90도 회전한 교차로 차량은 가로/세로 길이를 바꿔 판정한다.
-        return (self.x-self.height/2, self.y-self.width/2,
-                self.x+self.height/2, self.y+self.width/2)
+        return impact_motion.get_bb(self, horizontal=True)
 
     def draw(self):
         # Rotate the existing overhead forward pose; no new image files needed.
         angle = -math.pi / 2 if self.direction == 1 else math.pi / 2
-        self.image.clip_composite_draw(*self.clip, angle, '', self.x, self.y,
-                                       self.width, self.height)
+        impact_motion.draw(self.image, self.clip, self, angle)
 
 
 class CrossingTraffic:

@@ -1,5 +1,6 @@
 """LEC17 p.15~19: get_bb / AABB. 상대 이동량 검사로 고속 관통도 방지한다."""
 import math
+import impact_motion
 from game_world import collide
 
 EPSILON = 1e-7
@@ -106,7 +107,14 @@ def resolve(vehicles, before, dt, road_distance, player, horizontal=()):
         if earliest is None:
             break
         _,axis,a,b = earliest
+        player_impact_speed = player.speed
+        relative_speed = abs(velocities[a][axis]-velocities[b][axis])
         stop_closing(a,b,velocities,axis,camera_speed,horizontal)
+        # 접촉 축의 기존 밀림은 차단하고, 새 충돌일 때만 NPC 반동을 준다.
+        for car in (a,b):
+            if car is not player:
+                setattr(car, 'impact_vx' if axis==0 else 'impact_vy', 0.0)
+        impact_motion.hit(a,b,velocities,axis,relative_speed,player,player_impact_speed)
         if remaining <= EPSILON:
             break
     # 잔여 시간이 남아도 반복 한도를 넘긴 밀집 접촉은 이동을 중단해 관통을 막는다.
