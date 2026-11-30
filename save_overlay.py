@@ -35,7 +35,12 @@ def buttons():
         result = [(.06,.43+i*.12,right,.53+i*.12) for i in range(3)]+[(.35,.83,.65,.92)]
         if loading:
             result += [(.78,.43+i*.12,.94,.53+i*.12) for i in range(3)]
+        if closing and not loading:
+            result[3] = (.58,.83,.88,.92)
+            result.append((.06,.83,.55,.92))
         return result
+    if closing and phase in ('confirm','error'):
+        return [(.06,.70,.34,.80),(.67,.70,.94,.80),(.35,.70,.66,.80)]
     if phase in ('confirm','error','delete_confirm'):
         return [(.15,.70,.49,.82),(.52,.70,.85,.82)]
     return []
@@ -64,6 +69,10 @@ def tick():
         elif event.type==SDL_QUIT:
             active=False;return
         if action is None:continue
+        if closing and not loading and ((phase=='slots' and action==4) or (phase in ('confirm','error') and action==2)):
+            active=False
+            game_framework.running=False
+            return
         if phase=='slots':
             if action==3:active=False;return
             if loading and action in (4,5,6):
@@ -116,6 +125,7 @@ def tick():
         font.draw(w*.12,h*.62,title,(255,215,110))
         labels=[f'슬롯 {i+1}  |  '+summary for i,summary in enumerate(summaries)]+['취소']
         if loading:labels += ['삭제']*3
+        elif closing:labels += ['저장 안 하고 종료']
         if message:font.draw(w*.12,h*.18,message,(255,130,100))
     else:
         messages={'delete_confirm':f'슬롯 {slot}의 저장 내용을 삭제할까요?', 'confirm':f'슬롯 {slot}에 저장'+('하고 종료할까요?' if closing else '할까요?'),
@@ -126,6 +136,7 @@ def tick():
         if phase=='delete_confirm':font.draw(w*.12,h*.36,'삭제한 저장 내용은 되돌릴 수 없습니다.',(220,220,220))
         labels=['다시 시도' if phase=='error' else '저장 후 종료' if closing else '저장','뒤로']
         if phase=='delete_confirm':labels=['삭제','취소']
+        elif closing and phase in ('confirm','error'):labels += ['저장 안 함']
     for i,(l,t,r,b) in enumerate(buttons()):
         draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,*( (255,190,35) if selected==i else (30,40,55)),filled=True)
         font.draw((l+.02)*w,(1-(t+b)/2)*h,labels[i],(20,23,28) if selected==i else (245,245,245))
