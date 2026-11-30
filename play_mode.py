@@ -16,9 +16,8 @@ import vehicle_collision
 import impact_motion
 from hud import RaceHUD, TARGET_DISTANCE
 from stage_reputation import StageReputation
-from stage_config import STAGE_NUMBER
+import stage_config
 from stage_income import StageIncome
-from stage_config import START_REWARD
 
 engine_level = 1
 police_count = 2
@@ -36,7 +35,7 @@ def init():
     game_world.clear()
     road_map = Map()
     player_car = Car(engine_level=engine_level)
-    police_pursuit = PolicePursuit(player_car, police_count)
+    police_pursuit = PolicePursuit(player_car, stage_config.POLICE_MAX)
     traffic = CivilianTraffic()
     crossing_traffic = CrossingTraffic(traffic.assets)
     junction = JunctionControl()
@@ -44,8 +43,8 @@ def init():
     mine_weapon = MineWeapon()
     bullet_weapon = BulletWeapon()
     countdown_timer = CountdownTimer()
-    stage_income = StageIncome(START_REWARD)
-    stage_reputation = StageReputation(STAGE_NUMBER)
+    stage_income = StageIncome(stage_config.START_REWARD)
+    stage_reputation = StageReputation(stage_config.STAGE_NUMBER)
     weapons = (oil_weapon, mine_weapon, bullet_weapon)
     game_world.add_object(road_map, 0)
     game_world.add_objects((oil_weapon, mine_weapon, traffic, crossing_traffic,
@@ -125,7 +124,7 @@ def return_to_hub(completed=False):
     session_state.engine_level = player_car.engine_level
     if completed:
         reward = stage_reputation.complete()
-        hub_mode.result_message = f'스테이지 {STAGE_NUMBER} 완주 · 명성 +{reward}  |  누적 {session_state.reputation}'
+        hub_mode.result_message = f'스테이지 {stage_config.STAGE_NUMBER} 완주 · 명성 +{reward}  |  누적 {session_state.reputation}'
     else:
         hub_mode.result_message = '주행 종료 · 완주하지 않아 명성은 지급되지 않았습니다.'
     game_framework.change_mode(hub_mode)

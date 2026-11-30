@@ -5,7 +5,7 @@ import math
 import impact_motion
 from collections import deque
 from engine import Engine
-from stage_config import POLICE_ENGINE_LEVEL, POLICE_SPEED_MULTIPLIER, POLICE_REACTION_DELAY
+import stage_config
 from pico2d import load_image, get_canvas_width, get_canvas_height
 
 
@@ -15,12 +15,12 @@ class PoliceCar:
         self.index = index
         self.width, self.height = 57.0, 116.0
         self.x = max(45, min(get_canvas_width()-45, player.x+self.rng.uniform(-150,150)))
-        self.engine = Engine(POLICE_ENGINE_LEVEL)
-        self.max_speed = self.engine.max_speed * POLICE_SPEED_MULTIPLIER
+        self.engine = Engine(stage_config.POLICE_ENGINE_LEVEL)
+        self.max_speed = self.engine.max_speed * stage_config.POLICE_SPEED_MULTIPLIER
         self.tracking_time = 0.0
         self.position_history = deque([(0.0, player.x)])
         # 생성 시 정한 성향은 해당 차량이 퇴장할 때까지 유지한다.
-        self.reaction_delay = POLICE_REACTION_DELAY*self.rng.uniform(.8,1.4)
+        self.reaction_delay = stage_config.POLICE_REACTION_DELAY*self.rng.uniform(.8,1.4)
         self.steer_speed = self.rng.uniform(310,410)
         self.steer_acceleration = self.rng.uniform(1350,1900)
         self.steer_response = self.rng.uniform(5.5,8.0)
@@ -131,7 +131,7 @@ class PolicePursuit:
     def __init__(self, player, count):
         self.image = load_image(str(Path(__file__).resolve().parent /
                                    'assets/images/vehicles/police_compact_sheet_v1.png'))
-        self.target_count = max(1,min(2,count))
+        self.target_count = max(1,min(stage_config.POLICE_MAX,count))
         self.cars = [PoliceCar(i, player) for i in range(self.target_count)]
         self.elapsed = 0.0
 

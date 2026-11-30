@@ -9,8 +9,8 @@ import game_framework
 import stage_config
 from stage_reputation import REPUTATION_REWARDS
 
-STAGES = tuple({'number':number, 'name':'기본 도로' if number==1 else '준비 중',
-                'unlocked':number==1} for number in range(1,11))
+STAGES = tuple({'number':number, 'name':'기본 도로' if number in stage_config.STAGE_SETTINGS else '준비 중',
+                'unlocked':number in stage_config.STAGE_SETTINGS} for number in range(1,11))
 selected = 0
 focus = 'start'
 preview = lock_image = title_font = font = small = None
@@ -40,6 +40,7 @@ def activate(action):
         import hub_mode
         game_framework.change_mode(hub_mode);return True
     elif action=='start' and STAGES[selected]['unlocked']:
+        stage_config.select_stage(STAGES[selected]['number'])
         import stage_intro
         game_framework.change_mode(stage_intro);return True
     return False
@@ -82,8 +83,8 @@ def render():
     small.draw(w*.55,h*.69,f"STAGE {stage['number']:02d}",(230,185,80))
     title_font.draw(w*.55,h*.61,stage['name'],(245,245,245))
     if unlocked:
-        small.draw(w*.55,h*.53,f'시작 보상  ${stage_config.START_REWARD:,}',(200,210,220))
-        small.draw(w*.55,h*.48,'소형 경찰차 2대 · 지속 추격',(160,175,190))
+        small.draw(w*.55,h*.53,f"시작 보상  ${stage_config.STAGE_SETTINGS[stage['number']]['reward']:,}",(200,210,220))
+        small.draw(w*.55,h*.48,f"소형 경찰차 {stage_config.STAGE_SETTINGS[stage['number']]['police_count']}대 · 지속 추격",(160,175,190))
     else:
         small.draw(w*.55,h*.53,'아직 열리지 않은 스테이지입니다.',(160,175,190))
     small.draw(w*.55,h*.42,f"완주 명성  +{REPUTATION_REWARDS[stage['number']]}",(230,185,80))

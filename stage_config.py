@@ -9,3 +9,18 @@ POLICE_ENGINE_LEVEL = 1
 
 POLICE_SPEED_MULTIPLIER = 1.1
 POLICE_REACTION_DELAY = 0.15
+
+
+STAGE_SETTINGS = {
+    1: {'name':'기본 도로', 'reward':10_000, 'police_count':2, 'engine_level':1},
+    2: {'name':'기본 도로', 'reward':20_000, 'police_count':3, 'engine_level':2},
+}
+
+def select_stage(number):
+    global STAGE_NUMBER, STAGE_NAME, START_REWARD, POLICE_MIN, POLICE_MAX, POLICE_ENGINE_LEVEL
+    settings = STAGE_SETTINGS[number]
+    STAGE_NUMBER = number
+    STAGE_NAME = settings['name']
+    START_REWARD = settings['reward']
+    POLICE_MIN = POLICE_MAX = settings['police_count']
+    POLICE_ENGINE_LEVEL = settings['engine_level']

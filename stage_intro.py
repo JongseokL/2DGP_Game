@@ -23,7 +23,8 @@ player = police = heading = font = small = None
 
 def init():
     global elapsed, initial_currency, bonus, transitioned, player, police, heading, font, small
-    global police_count
+    global police_count, START_BONUS
+    START_BONUS = stage_config.START_REWARD
     police_count=random.randint(stage_config.POLICE_MIN,stage_config.POLICE_MAX)
     elapsed=0.0;transitioned=False
     initial_currency=session_state.currency
@@ -115,7 +116,7 @@ def render():
         y = lane - h*.07 if i % 2 else lane + h*.07
         draw_rectangle(x, y, x+18, y+1, 23,27,33, filled=True)
     draw_player(w*.70+offset, lane)
-    for i, (x, y) in enumerate(((.51,.36), (.34,.41))[:police_count]):
+    for i, (x, y) in enumerate(((.51,.36), (.34,.41), (.20,.31))[:police_count]):
         # 시트의 실제 경광등 프레임 사용. 별도 색 사각형은 덧그리지 않는다.
         frame = 0 if int(elapsed*5+i)%2 == 0 else 2
         left = 99 if frame == 0 else 884
