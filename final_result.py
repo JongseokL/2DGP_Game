@@ -52,7 +52,7 @@ def update():pass
 def render():
     w,h=get_canvas_width(),get_canvas_height();clear_canvas()
     image.draw(w/2,h/2,w,h)
-    font.draw(w*.07,h*.61,'마지막 추격을 돌파했습니다.',(245,245,245))
+    font.draw(w*.07,h*.61,'마지막 스테이지를 클리어하였습니다.',(245,245,245))
     rows=(('10스테이지 수익',f"${result['profit']:,}"),
           ('획득 명성',f"+{result['reputation_gain']}  /  누적 {result['reputation']:,}"),
           ('보유 금액',f"${result['currency']:,}"),
