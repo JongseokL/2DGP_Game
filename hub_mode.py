@@ -10,6 +10,7 @@ from engine import Engine
 from workshop_ui import WorkshopUI, PAGES
 
 image = font = heading = workshop = None
+result_message = ''
 page = 'home'
 selected = 'client'
 COLORS = {'black': '검정', 'red': '빨강', 'pink': '핑크', 'white': '흰색',
@@ -152,6 +153,8 @@ def render():
     if page == 'home':
         image.draw(w / 2, h / 2, w, h)
         heading.draw(w * .04, h * .92, 'PURSUIT  |  출발 준비', (245, 245, 245))
+        if result_message:
+            font.draw(w*.04,h*.86,result_message,(255,215,110))
         for name, role, label in ROLES:
             left = buttons()[name][0]
             active = selected == name
@@ -177,7 +180,10 @@ def render():
                   'vehicle': '차량 업그레이드', 'weapons': '무기', 'decrease': '−', 'increase': '+'}
         if page == 'reputation':
             font.draw(w * .24, h * .62, f'현재 명성: {session_state.reputation}', color)
-            font.draw(w * .24, h * .52, '명성 획득 규칙은 준비 중입니다.', color)
+            font.draw(w * .16, h * .52, '완주 보상: 1단계 10 → 10단계 100', color)
+            font.draw(w * .16, h * .43, '단계마다 +10 · 완주할 때마다 누적됩니다.', color)
+            font.draw(w * .16, h * .34, '명성은 에이전트 고용 시에도 줄어들지 않습니다.', color)
+            font.draw(w * .16, h * .25, '에이전트 고용 / 다음 스테이지 해금: 준비 중', (170,180,195))
         elif page == 'colors':
             font.draw(w * .16, h * .78, '선택한 색상은 다음 주행에 적용됩니다.', color)
             labels.update({'color_' + key: value for key, value in COLORS.items()})

@@ -7,11 +7,10 @@ from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
     SDLK_UP, SDLK_DOWN, SDLK_RETURN, SDLK_ESCAPE)
 import game_framework
 import stage_config
+from stage_reputation import REPUTATION_REWARDS
 
-STAGES = ({'number':1,'name':'기본 도로','unlocked':True},
-          {'number':2,'name':'준비 중','unlocked':False},
-          {'number':3,'name':'준비 중','unlocked':False},
-          {'number':4,'name':'준비 중','unlocked':False})
+STAGES = tuple({'number':number, 'name':'기본 도로' if number==1 else '준비 중',
+                'unlocked':number==1} for number in range(1,11))
 selected = 0
 focus = 'start'
 preview = lock_image = title_font = font = small = None
@@ -87,6 +86,7 @@ def render():
         small.draw(w*.55,h*.48,'소형 경찰차 2대 · 지속 추격',(160,175,190))
     else:
         small.draw(w*.55,h*.53,'아직 열리지 않은 스테이지입니다.',(160,175,190))
+    small.draw(w*.55,h*.42,f"완주 명성  +{REPUTATION_REWARDS[stage['number']]}",(230,185,80))
     labels={'left':'〈','right':'〉','start':'게임 시작' if unlocked else '잠김','back':'돌아가기'}
     for key,(l,t,r,b) in buttons().items():
         disabled=(key=='left' and selected==0) or (key=='right' and selected==len(STAGES)-1) or (key=='start' and not unlocked)
@@ -96,7 +96,7 @@ def render():
         draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,*bg,filled=True)
         font.draw((l+.018)*w,(1-(t+b)/2)*h,labels[key],fg)
     for index in range(len(STAGES)):
-        x=w*.455+index*w*.03
+        x=w*(.5+(index-(len(STAGES)-1)/2)*.025)
         color=(230,185,80) if index==selected else (65,75,90)
         draw_rectangle(x-4,h*.16-3,x+4,h*.16+3,*color,filled=True)
     small.draw(w*.36,h*.07,'← → 선택   ·   Enter 시작   ·   ESC 돌아가기',(130,145,160))
