@@ -51,7 +51,7 @@ def stop_closing(a, b, velocities, axis, camera_speed, horizontal):
             car.steer_direction = 0
 
 
-def resolve(vehicles, before, dt, road_distance, player, horizontal=()):
+def resolve(vehicles, before, dt, road_distance, player, horizontal=(), on_collision=None):
     """이동 예정 위치를 받아 접촉 위치까지만 이동. 반환값은 실제 카메라 이동 거리."""
     if dt <= 0:
         return 0.0
@@ -109,6 +109,8 @@ def resolve(vehicles, before, dt, road_distance, player, horizontal=()):
         _,axis,a,b = earliest
         player_impact_speed = player.speed
         relative_speed = abs(velocities[a][axis]-velocities[b][axis])
+        if on_collision is not None and (a is player or b is player):
+            on_collision(b if a is player else a, relative_speed)
         stop_closing(a,b,velocities,axis,camera_speed,horizontal)
         # 접촉 축의 기존 밀림은 차단하고, 새 충돌일 때만 NPC 반동을 준다.
         for car in (a,b):
