@@ -136,6 +136,11 @@ def return_to_hub(completed=False):
     session_state.engine_level = player_car.engine_level
     if completed:
         reward = stage_reputation.complete()
+        if stage_config.STAGE_NUMBER == 10:
+            import final_result
+            final_result.set_result(stage_income.amount, reward, countdown_timer.remaining)
+            game_framework.change_mode(final_result)
+            return
         hub_mode.result_message = f'스테이지 {stage_config.STAGE_NUMBER} 완주 · 명성 +{reward}  |  누적 {session_state.reputation}'
     else:
         hub_mode.result_message = '주행 종료 · 완주하지 않아 명성은 지급되지 않았습니다.'
