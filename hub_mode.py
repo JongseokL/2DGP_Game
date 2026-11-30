@@ -9,7 +9,7 @@ import session_state
 from engine import Engine
 from workshop_ui import WorkshopUI, PAGES
 
-image = font = heading = workshop = None
+image = font = heading = small = workshop = None
 result_message = ''
 page = 'home'
 selected = 'client'
@@ -21,11 +21,12 @@ ROLES = (('client', '의뢰인', '게임 시작'),
 
 
 def init():
-    global image, font, heading, workshop, page, selected
+    global image, font, heading, small, workshop, page, selected
     root = Path(__file__).resolve().parent
     image = load_image(str(root / 'assets/images/ui/people_hub_v1.png'))
     path = str(Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts/malgunbd.ttf')
-    font, heading = load_font(path, 26), load_font(path, 42)
+    font, heading = load_font(path, 26), load_font(path, 34)
+    small = load_font(path, 18)
     workshop = None
     page, selected = 'home', 'client'
 
@@ -161,24 +162,25 @@ def render():
         return
     if page == 'home':
         image.draw(w / 2, h / 2, w, h)
-        heading.draw(w * .04, h * .92, 'PURSUIT  |  출발 준비', (245, 245, 245))
+        heading.draw(w*.05,h*.92,'PURSUIT',(245,245,245))
+        small.draw(w*.05,h*.88,'출발 준비',(165,175,190))
+        small.draw(w*.67,h*.93,f'보유  ${session_state.currency:,}',(235,235,235))
+        small.draw(w*.67,h*.89,f'명성  {session_state.reputation:,}',(225,185,95))
         if result_message:
-            font.draw(w*.04,h*.86,result_message,(255,215,110))
+            small.draw(w*.05,h*.83,result_message,(235,205,140))
         for name, role, label in ROLES:
-            left = buttons()[name][0]
+            left, _, right, _ = buttons()[name]
             active = selected == name
-            right = buttons()[name][2]
-            background = (255, 190, 35) if active else (18, 24, 33)
-            draw_rectangle(w * left, h * .09, w * right, h * .19,
-                           *background, filled=True)
-            color = (20, 23, 28) if active else (245, 245, 245)
-            font.draw(w * (left + .04), h * .15, role, color)
-            font.draw(w * (left + .04), h * .10, label, color)
-        if selected == 'title':
-            l, t, r, b = buttons()['title']
-            draw_rectangle(l*w, (1-b)*h, r*w, (1-t)*h, 255, 190, 35, filled=True)
-        font.draw(w * .05, h * .035, '타이틀로',
-                  (20, 23, 28) if selected == 'title' else (230, 230, 230))
+            draw_rectangle(w*left,h*.09,w*right,h*.17,*( (35,39,46) if active else (18,22,29)),filled=True)
+            if active:
+                draw_rectangle(w*left,h*.09,w*right,h*.094,235,185,65,filled=True)
+            # 역할 명칭을 제거하고 기능만 중앙 정렬한다.
+            units=sum(1 if ord(c)>127 else .55 for c in label)
+            font.draw(w*(left+right)/2-units*26/2,h*.126,label,
+                      (255,210,100) if active else (235,238,242))
+        active = selected == 'title'
+        small.draw(w*.05,h*.035,'타이틀로 돌아가기', (255,210,100) if active else (160,170,185))
+        small.draw(w*.62,h*.035,'방향키 선택  ·  Enter 확인',(160,170,185))
     else:
         draw_rectangle(0, 0, w, h, 15, 20, 28, filled=True)
         color = (245, 245, 245)
@@ -219,5 +221,5 @@ def render():
 
 
 def finish():
-    global image, font, heading, workshop
-    image = font = heading = workshop = None
+    global image, font, heading, small, workshop
+    image = font = heading = small = workshop = None
