@@ -24,6 +24,11 @@ class CivilianCar:
     def update(self, frame_time, road_distance):
         self.y += self.direction * self.speed * frame_time - road_distance
 
+    def get_bb(self):
+        # LEC17: 차량을 감싸는 사각형 경계 상자.
+        return (self.x-self.width/2, self.y-self.height/2,
+                self.x+self.width/2, self.y+self.height/2)
+
     def draw(self):
         self.image.clip_draw(*self.clip, self.x, self.y, self.width, self.height)
 

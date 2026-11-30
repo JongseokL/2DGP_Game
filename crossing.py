@@ -20,6 +20,11 @@ class CrossingCar:
         self.x += self.direction * self.speed * dt
         self.y -= road_distance
 
+    def get_bb(self):
+        # 90도 회전한 교차로 차량은 가로/세로 길이를 바꿔 판정한다.
+        return (self.x-self.height/2, self.y-self.width/2,
+                self.x+self.height/2, self.y+self.width/2)
+
     def draw(self):
         # Rotate the existing overhead forward pose; no new image files needed.
         angle = -math.pi / 2 if self.direction == 1 else math.pi / 2

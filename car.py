@@ -85,6 +85,11 @@ class Car:
         self.x = max(half_width, min(get_canvas_width() - half_width, self.x))
         self.y = max(half_height, min(get_canvas_height() - half_height, self.y))
 
+    def get_bb(self):
+        # LEC17: 차량을 감싸는 사각형 경계 상자.
+        return (self.x-self.width/2, self.y-self.height/2,
+                self.x+self.width/2, self.y+self.height/2)
+
     def draw(self):
         # Bottom row: left steering, straight, right steering.
         # Equal crop sizes preserve the sprite scale between poses.

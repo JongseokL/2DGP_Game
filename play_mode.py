@@ -12,6 +12,7 @@ from bullet import BulletWeapon
 from timer import CountdownTimer
 import game_framework
 import game_world
+import vehicle_collision
 from hud import RaceHUD
 
 engine_level = 1
@@ -67,17 +68,23 @@ def update():
     if countdown_timer.remaining <= 0:
         return_to_hub()
         return
+    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars
+    before = vehicle_collision.snapshot(vehicles)
     player_car.update(frame_time)
-    road_map.update(player_car.travel_distance)
     police_pursuit.update(frame_time, player_car)
-    oil_weapon.update(frame_time, player_car.travel_distance)
-    mine_weapon.update(frame_time, player_car.travel_distance)
-    bullet_weapon.update(frame_time)
     intersections = road_map.visible_intersections()
     junction.begin_frame(frame_time, player_car.travel_distance, intersections,
                          traffic.cars, crossing_traffic.cars)
     traffic.update(frame_time, player_car.travel_distance, player_car, junction)
     crossing_traffic.update(frame_time, player_car.travel_distance, intersections, player_car, junction)
+    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars
+    player_car.travel_distance = vehicle_collision.resolve(
+        vehicles, before, frame_time, player_car.travel_distance,
+        player_car, crossing_traffic.cars)
+    road_map.update(player_car.travel_distance)
+    oil_weapon.update(frame_time, player_car.travel_distance)
+    mine_weapon.update(frame_time, player_car.travel_distance)
+    bullet_weapon.update(frame_time)
 
 def render():
     clear_canvas()

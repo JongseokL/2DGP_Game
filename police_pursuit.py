@@ -20,6 +20,11 @@ class PoliceCar:
         self.y = -self.height - index * 145
         self.speed = 0.0
 
+    def get_bb(self):
+        # LEC17: 차량을 감싸는 사각형 경계 상자.
+        return (self.x-self.width/2, self.y-self.height/2,
+                self.x+self.width/2, self.y+self.height/2)
+
     def update(self, dt, player):
         if dt <= 0:
             return
