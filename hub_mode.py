@@ -74,9 +74,8 @@ def hit_test(x, y):
 def activate(action):
     global page, selected
     if action == 'client':
-        import play_mode
-        play_mode.engine_level = session_state.engine_level
-        game_framework.change_mode(play_mode)
+        import stage_intro
+        game_framework.change_mode(stage_intro)
         return True
     if action == 'title':
         import title_mode
