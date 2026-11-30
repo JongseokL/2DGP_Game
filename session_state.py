@@ -40,3 +40,6 @@ def purchase_vehicle(model):
         owned_vehicles += (model,)
     vehicle_model = model
     return True
+
+cleared_stages = ()
+hired_agents = ()

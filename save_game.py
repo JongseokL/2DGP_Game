@@ -6,7 +6,7 @@ import session_state
 
 SAVE_PATH = Path(__file__).resolve().parent / 'saves' / 'progress.pkl'
 FIELDS = ('engine_level', 'reputation', 'currency', 'control_scheme',
-          'sound_volume', 'vehicle_color', 'vehicle_model', 'owned_vehicles')
+          'sound_volume', 'vehicle_color', 'vehicle_model', 'owned_vehicles', 'cleared_stages', 'hired_agents')
 load_message = ''
 active_slot = 1
 
@@ -17,7 +17,7 @@ class DataUnpickler(pickle.Unpickler):
         raise pickle.UnpicklingError('Unsupported save object')
 
 def validate(data):
-    if type(data) is not dict or data.get('version') not in (1, 2):
+    if type(data) is not dict or data.get('version') not in (1, 2, 3):
         raise ValueError('Unsupported save format')
     values = data['state']
     if type(values) is dict and data['version'] == 1:
@@ -26,6 +26,10 @@ def validate(data):
         if 'owned_vehicles' not in values:
             model = values.get('vehicle_model')
             values['owned_vehicles'] = ('van',) if model == 'van' else ('van', model)
+    if type(values) is dict and data['version'] < 3:
+        values = dict(values)
+        values.setdefault('cleared_stages', ())
+        values.setdefault('hired_agents', ())
     if type(values) is not dict or set(values) != set(FIELDS):
         raise ValueError('Invalid save fields')
     for key, low, high in [('engine_level',1,10), ('sound_volume',0,100),
@@ -45,6 +49,14 @@ def validate(data):
             or len(set(owned)) != len(owned) or 'van' not in owned
             or values['vehicle_model'] not in owned):
         raise ValueError('Invalid vehicle ownership')
+    cleared = values['cleared_stages']
+    agents = values['hired_agents']
+    if (type(cleared) is not tuple or len(cleared)>10
+            or any(type(n) is not int or not 1<=n<=10 for n in cleared)
+            or len(set(cleared))!=len(cleared)):
+        raise ValueError('Invalid cleared stages')
+    if type(agents) is not tuple or agents not in ((), ('city',), ('city','desert'), ('city','desert','rural')):
+        raise ValueError('Invalid agents')
     return values
 
 
@@ -57,7 +69,9 @@ class GameSave:
 
     def __getstate__(self):
         # pickle.dump가 자동 호출한다. 임시 속성 등이 추가되어도 저장하지 않는다.
-        data = {'version': 2, 'state': {
+        data = {'version': 3, 'state': {
+            'cleared_stages': self.cleared_stages,
+            'hired_agents': self.hired_agents,
             'owned_vehicles': self.owned_vehicles,
             'currency': self.currency,
             'reputation': self.reputation,

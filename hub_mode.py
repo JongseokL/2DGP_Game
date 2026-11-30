@@ -74,6 +74,10 @@ def hit_test(x, y):
 
 def activate(action):
     global page, selected
+    if action == 'agent':
+        import agent_mode
+        game_framework.change_mode(agent_mode)
+        return True
     if action == 'client':
         import stage_select
         game_framework.change_mode(stage_select)

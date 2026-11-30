@@ -67,6 +67,12 @@ def handle_events():
         if event.type == SDL_KEYDOWN and event.key == SDLK_EQUALS:
             import session_state
             session_state.currency = 100_000_000
+            # 베타 테스트: 최고 고용 조건을 충족하고 전체 진행을 해금한다.
+            from progression import AGENTS
+            from stage_reputation import REPUTATION_REWARDS
+            session_state.reputation = max(session_state.reputation, sum(REPUTATION_REWARDS.values()))
+            session_state.hired_agents = tuple(agent[0] for agent in AGENTS)
+            session_state.cleared_stages = tuple(sorted(REPUTATION_REWARDS))
             continue
         player_car.handle_event(event)
         for weapon in weapons:
@@ -86,6 +92,7 @@ def update():
     impact_motion.prepare(vehicles, frame_time, player_car)
     before = vehicle_collision.snapshot(vehicles)
     player_car.update(frame_time)
+    road_map.constrain_player(player_car, before[player_car][0])
     police_pursuit.update(frame_time, player_car)
     intersections = road_map.visible_intersections()
     junction.begin_frame(frame_time, player_car.travel_distance, intersections,

@@ -10,6 +10,7 @@ class RoadblockBus:
         self.x, self.y = x, y
         self.width, self.height = 64.0, 196.0
         self.speed = 0.0
+        self.is_roadblock = True
 
     def get_bb(self):
         return impact_motion.get_bb(self, horizontal=True)

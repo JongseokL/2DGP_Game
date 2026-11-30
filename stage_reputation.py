@@ -15,5 +15,7 @@ class StageReputation:
             return 0
         reward = REPUTATION_REWARDS[self.stage]
         session_state.reputation += reward
+        if self.stage not in session_state.cleared_stages:
+            session_state.cleared_stages = tuple(sorted(session_state.cleared_stages+(self.stage,)))
         self.awarded = True
         return reward

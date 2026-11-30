@@ -168,19 +168,23 @@ class PolicePursuit:
                                        'assets/images/vehicles/police_bus_sheet_v1.png'))
         self.roster = ['compact']*(self.target_count-stage_config.POLICE_BUS_COUNT)+['bus']*stage_config.POLICE_BUS_COUNT
         self.cars = []
-        for index, kind in enumerate(self.roster):
-            car = PoliceCar(index, player, kind)
-            # 대수가 많아도 초기 차량이 겹치지 않도록 뒤쪽으로 배치한다.
-            for other in sorted(self.cars, key=lambda item: item.y, reverse=True):
-                if abs(car.x-other.x) < (car.width+other.width)/2+12:
-                    gap = (car.height+other.height)/2+20
-                    if abs(car.y-other.y) < gap:
-                        car.y = other.y-gap
-            self.cars.append(car)
         self.elapsed = 0.0
+        self.start_delay = 3.0
+        self.started = False
+        order = list(range(self.target_count))
+        random.shuffle(order)
+        self.pending = deque(order)
+        self.next_spawn_time = self.start_delay
 
     def update(self, dt, player):
+        if dt <= 0:
+            return
         self.elapsed += dt
+        if not self.started:
+            # 시작 연출 시간이 아닌 실제 주행 시간으로 3초를 센다.
+            if self.elapsed + 1e-9 < self.start_delay:
+                return
+            self.started = True
         for car in self.cars:
             car.update(dt, player, self.cars)
         # 화면을 완전히 벗어난 경찰은 퇴장시키고 새 경찰을 화면 아래에서 투입한다.
@@ -194,10 +198,12 @@ class PolicePursuit:
             too_far = top < -250 or bottom > get_canvas_height()+250
             if not escaped and not too_far:
                 survivors.append(car)
+            else:
+                self.pending.append(car.index)
         self.cars = survivors
-        while len(self.cars) < self.target_count:
-            occupied = {car.index for car in self.cars}
-            index = next(i for i in range(self.target_count) if i not in occupied)
+        # 프레임이 길어져도 한 번에 한 대만 투입한다. 이탈 차량은 대기열 뒤에 보충한다.
+        if self.pending and self.elapsed+1e-9 >= self.next_spawn_time:
+            index = self.pending.popleft()
             car = PoliceCar(index, player, self.roster[index])
             car.y = -car.height*.62-8
             car.speed = car.max_speed
@@ -206,6 +212,7 @@ class PolicePursuit:
             car.x = max(candidates, key=lambda x: min(
                 (abs(x-other.x)+abs(car.y-other.y) for other in self.cars), default=1000))
             self.cars.append(car)
+            self.next_spawn_time = self.elapsed+random.uniform(0.8,1.3)
 
     def draw(self):
         for car in self.cars:

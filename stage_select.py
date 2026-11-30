@@ -7,6 +7,7 @@ from pico2d import (load_image, load_font, get_canvas_width, get_canvas_height,
     SDLK_UP, SDLK_DOWN, SDLK_RETURN, SDLK_ESCAPE)
 import game_framework
 import stage_config
+import progression
 from stage_reputation import REPUTATION_REWARDS
 
 STAGES = tuple({'number':number, 'name':stage_config.STAGE_SETTINGS.get(number, {}).get('name', '준비 중'),
@@ -40,7 +41,7 @@ def activate(action):
     elif action=='back':
         import hub_mode
         game_framework.change_mode(hub_mode);return True
-    elif action=='start' and STAGES[selected]['unlocked']:
+    elif action=='start' and progression.unlocked(STAGES[selected]['number']):
         stage_config.select_stage(STAGES[selected]['number'])
         import stage_intro
         game_framework.change_mode(stage_intro);return True
@@ -72,7 +73,7 @@ def render():
     clear_canvas();draw_rectangle(0,0,w,h,10,14,20,filled=True)
     title_font.draw(w*.16,h*.88,'스테이지 선택',(245,245,245))
     small.draw(w*.16,h*.82,'PURSUIT  /  SELECT STAGE',(145,155,170))
-    stage=STAGES[selected];unlocked=stage['unlocked']
+    stage=STAGES[selected];unlocked=stage['unlocked'] and progression.unlocked(stage['number'])
     draw_rectangle(w*.15,h*.22,w*.85,h*.76,24,30,39,filled=True)
     if unlocked:
         # 원본의 가로세로 비율을 유지한 맵 미리보기.
@@ -91,7 +92,7 @@ def render():
         if settings.get('bus_count',0):pursuit+=f" · 경찰 버스 {settings['bus_count']}대"
         small.draw(w*.55,h*.48,pursuit+' 추격',(160,175,190))
     else:
-        small.draw(w*.55,h*.53,'아직 열리지 않은 스테이지입니다.',(160,175,190))
+        small.draw(w*.55,h*.53,progression.lock_reason(stage['number']),(160,175,190))
     small.draw(w*.55,h*.42,f"완주 명성  +{REPUTATION_REWARDS[stage['number']]}",(230,185,80))
     labels={'left':'〈','right':'〉','start':'게임 시작' if unlocked else '잠김','back':'돌아가기'}
     for key,(l,t,r,b) in buttons().items():

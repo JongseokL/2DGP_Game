@@ -22,7 +22,7 @@ STAGE_SETTINGS = {
     7: {'name':'사막 도로', 'map':'desert', 'reward':100_000, 'police_count':6, 'bus_count':3, 'engine_level':7, 'oncoming_only':True},
     8: {'name':'시골 도로', 'map':'rural', 'reward':120_000, 'police_count':5, 'bus_count':2, 'engine_level':8},
     9: {'name':'시골 도로', 'map':'rural', 'reward':150_000, 'police_count':5, 'bus_count':3, 'engine_level':9},
-    10: {'name':'시골 도로', 'map':'rural', 'reward':200_000, 'police_count':6, 'bus_count':4, 'engine_level':10, 'roadblocks':True},
+    10: {'name':'시골 도로', 'map':'rural', 'reward':200_000, 'police_count':6, 'bus_count':4, 'engine_level':10},
 }
 
 def select_stage(number):
