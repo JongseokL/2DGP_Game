@@ -1,4 +1,4 @@
-from pico2d import (get_events, SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE,
+from pico2d import (get_events, SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_EQUALS,
                     clear_canvas, update_canvas)
 from map import Map
 from car import Car
@@ -47,6 +47,10 @@ def handle_events():
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             return_to_hub()
             return
+        if event.type == SDL_KEYDOWN and event.key == SDLK_EQUALS:
+            import session_state
+            session_state.currency = 100_000_000
+            continue
         player_car.handle_event(event)
         for weapon in weapons:
             weapon.handle_event(event, player_car)

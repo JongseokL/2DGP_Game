@@ -24,3 +24,10 @@ class Engine:
     @property
     def acceleration(self):
         return self.BASE_ACCELERATION * (1 + self.LEVEL_BONUS * (self.level - 1))
+
+
+    @property
+    def upgrade_cost(self):
+        if self.level >= self.MAX_LEVEL:
+            return None
+        return 100000 if self.level == 9 else self.level * 10000

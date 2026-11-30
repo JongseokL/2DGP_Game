@@ -39,7 +39,7 @@ class WorkshopUI:
                            'model_sports_car_01': (.28,.80,.50,.87),
                            'model_sports_car_02': (.52,.80,.74,.87)})
         elif page == 'engine':
-            result.update({'decrease': (.32,.74,.40,.82), 'increase': (.62,.74,.70,.82)})
+            result['increase'] = (.29,.74,.74,.82)
         result['back'] = (.03,.86,.25,.94)
         return result
 
@@ -71,14 +71,26 @@ class WorkshopUI:
             self.small.draw(w*.29,h*.12,'클릭 / Enter로 적용 · 다음 주행부터 반영',(190,200,210))
         elif page == 'engine':
             engine = Engine(session_state.engine_level)
-            self.font.draw(w*.43,h*.22,f'Lv. {engine.level} / 10',(245,245,245))
-            self.small.draw(w*.30,h*.12,f'최고 속도 {engine.max_speed:.1f}',(190,200,210))
+            self.small.draw(w*.30,h*.28,f'엔진 Lv. {engine.level} / 10   |   보유 ${session_state.currency:,}',(245,245,245))
+            cost = engine.upgrade_cost
+            status = '최고 레벨입니다.' if cost is None else ('재화가 부족합니다.' if session_state.currency < cost else '구매 즉시 재화 차감 · 다음 주행부터 적용')
+            self.small.draw(w*.30,h*.12,status,(255,190,35))
+            self.small.draw(w*.30,h*.08,f'최고 속도 {engine.max_speed:.1f}',(190,200,210))
         elif page == 'vehicle':
-            self.small.draw(w*.29,h*.08,'클릭 / Enter로 선택 · 다음 주행부터 적용',(190,200,210))
+            cost = session_state.VEHICLE_PRICES[model]
+            owned = model in session_state.owned_vehicles
+            status = '보유 차량 · 무료 선택' if owned else f'구매 ${cost:,}'
+            if not owned and session_state.currency < cost:
+                status += ' · 재화 부족'
+            self.small.draw(w*.29,h*.08,status,(255,190,35))
+            self.small.draw(w*.29,h*.04,f'보유 ${session_state.currency:,} · 클릭 / Enter로 구매 또는 선택',(190,200,210))
         elif page == 'weapons':
             self.small.draw(w*.29,h*.20,'오일 [O]   지뢰 [I]   총알 [P]',(245,245,245))
         labels = dict(TABS, back='돌아가기', decrease='−', increase='+',
                       model_van='기본 밴', model_luxury_sedan='고급 세단', model_sports_car_01='스포츠카 1', model_sports_car_02='스포츠카 2')
+        if page == 'engine':
+            cost = Engine(session_state.engine_level).upgrade_cost
+            labels['increase'] = '최고 레벨 달성' if cost is None else f'Lv. {session_state.engine_level+1} 업그레이드  ${cost:,}'
         for name,(l,t,r,b) in self.buttons(page).items():
             active = selected == name
             background = (255,190,35) if active else (38,47,59)
@@ -88,6 +100,13 @@ class WorkshopUI:
                 draw_rectangle((l+.008)*w,(1-t-.039)*h,(r-.008)*w,(1-t-.008)*h,*SWATCHES[i],filled=True)
                 label=COLORS[key]+('·' if key==session_state.vehicle_color else '')
                 self.small.draw((l+.004)*w,(1-b+.02)*h,label,(20,23,28) if active else (245,245,245))
+            elif name.startswith('model_'):
+                model_key = name[6:]
+                owned = model_key in session_state.owned_vehicles
+                text_color = (20,23,28) if active else (245,245,245)
+                self.small.draw((l+.012)*w,(1-t-.023)*h,labels[name],text_color)
+                price_label = '선택 중' if model_key == session_state.vehicle_model else '보유' if owned else f'${session_state.VEHICLE_PRICES[model_key]:,}'
+                self.small.draw((l+.012)*w,(1-b+.015)*h,price_label,text_color)
             else:
                 self.font.draw((l+.012)*w,(1-(t+b)/2)*h,labels[name],(20,23,28) if active else (245,245,245))
             if name == page or name == 'model_' + session_state.vehicle_model:

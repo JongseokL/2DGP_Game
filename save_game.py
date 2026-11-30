@@ -6,7 +6,7 @@ import session_state
 
 SAVE_PATH = Path(__file__).resolve().parent / 'saves' / 'progress.pkl'
 FIELDS = ('engine_level', 'reputation', 'currency', 'control_scheme',
-          'sound_volume', 'vehicle_color', 'vehicle_model')
+          'sound_volume', 'vehicle_color', 'vehicle_model', 'owned_vehicles')
 load_message = ''
 active_slot = 1
 
@@ -17,9 +17,15 @@ class DataUnpickler(pickle.Unpickler):
         raise pickle.UnpicklingError('Unsupported save object')
 
 def validate(data):
-    if type(data) is not dict or data.get('version') != 1:
+    if type(data) is not dict or data.get('version') not in (1, 2):
         raise ValueError('Unsupported save format')
     values = data['state']
+    if type(values) is dict and data['version'] == 1:
+        values = dict(values)
+        # 기존 저장에는 소유 목록이 없으므로 기본 밴과 선택된 차량을 보존한다.
+        if 'owned_vehicles' not in values:
+            model = values.get('vehicle_model')
+            values['owned_vehicles'] = ('van',) if model == 'van' else ('van', model)
     if type(values) is not dict or set(values) != set(FIELDS):
         raise ValueError('Invalid save fields')
     for key, low, high in [('engine_level',1,10), ('sound_volume',0,100),
@@ -32,6 +38,13 @@ def validate(data):
         'vehicle_model': ('van','luxury_sedan','sports_car_01','sports_car_02')}.items():
         if values[key] not in allowed:
             raise ValueError('Invalid '+key)
+    owned = values['owned_vehicles']
+    allowed_models = ('van','luxury_sedan','sports_car_01','sports_car_02')
+    if (type(owned) is not tuple or not 1 <= len(owned) <= 4
+            or any(type(model) is not str or model not in allowed_models for model in owned)
+            or len(set(owned)) != len(owned) or 'van' not in owned
+            or values['vehicle_model'] not in owned):
+        raise ValueError('Invalid vehicle ownership')
     return values
 
 
@@ -44,7 +57,8 @@ class GameSave:
 
     def __getstate__(self):
         # pickle.dump가 자동 호출한다. 임시 속성 등이 추가되어도 저장하지 않는다.
-        data = {'version': 1, 'state': {
+        data = {'version': 2, 'state': {
+            'owned_vehicles': self.owned_vehicles,
             'currency': self.currency,
             'reputation': self.reputation,
             'vehicle_model': self.vehicle_model,

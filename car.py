@@ -4,7 +4,7 @@ import session_state
 
 from pico2d import (load_image, get_canvas_width, get_canvas_height,
                     SDL_KEYDOWN, SDL_KEYUP, SDLK_LEFT, SDLK_RIGHT,
-                    SDLK_UP, SDLK_DOWN, SDLK_PAGEUP, SDLK_PAGEDOWN,
+                    SDLK_UP, SDLK_DOWN,
                     SDLK_w, SDLK_a, SDLK_s, SDLK_d)
 
 
@@ -55,11 +55,6 @@ class Car:
 
     def handle_event(self, event):
         if event.type == SDL_KEYDOWN:
-            if event.key not in self.pressed_keys:
-                if event.key == SDLK_PAGEUP:
-                    self.set_engine_level(self.engine_level + 1)
-                elif event.key == SDLK_PAGEDOWN:
-                    self.set_engine_level(self.engine_level - 1)
             self.pressed_keys.add(event.key)
         elif event.type == SDL_KEYUP:
             self.pressed_keys.discard(event.key)
