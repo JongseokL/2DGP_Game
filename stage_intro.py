@@ -1,5 +1,7 @@
-"""스테이지 시작 연출. 시작 지급액은 확정 전까지 None으로 둔다."""
+"""스테이지 1 시작 보상과 추격 준비 연출."""
 import math
+import random
+import stage_config
 import os
 from pathlib import Path
 from pico2d import (load_font, load_image, get_canvas_width, get_canvas_height,
@@ -9,7 +11,8 @@ import game_framework
 import session_state
 from car import Car
 
-START_BONUS = None
+START_BONUS = stage_config.START_REWARD
+police_count = 1
 BONUS_DURATION = 2.0
 INTRO_DURATION = 4.8
 elapsed = 0.0
@@ -20,6 +23,8 @@ player = police = heading = font = small = None
 
 def init():
     global elapsed, initial_currency, bonus, transitioned, player, police, heading, font, small
+    global police_count
+    police_count=random.randint(stage_config.POLICE_MIN,stage_config.POLICE_MAX)
     elapsed=0.0;transitioned=False
     initial_currency=session_state.currency
     bonus=START_BONUS if type(START_BONUS) is int and START_BONUS>0 else 0
@@ -45,6 +50,7 @@ def update():
         # 연출 취소로 보상을 반복 수령하지 않도록 실제 주행 진입 시 한 번 지급한다.
         session_state.currency += bonus
         play_mode.engine_level=session_state.engine_level
+        play_mode.police_count=police_count
         game_framework.change_mode(play_mode)
 
 def smooth(value):
@@ -92,7 +98,7 @@ def render():
     else:
         chase = elapsed - BONUS_DURATION
         alpha = smooth(chase / .3) * (1 - smooth((chase - 2.35) / .45))
-        centered(small, 17, 'PURSUIT', h*.70, tint((228,180,82), alpha))
+        centered(small, 17, f'STAGE {stage_config.STAGE_NUMBER:02d} · 기본 도로', h*.70, tint((228,180,82), alpha))
         title = '출발 준비' if chase < 2.05 else '출발'
         centered(heading, 44, title, h*.61, tint((245,245,245), alpha))
         controls = 'WASD' if session_state.control_scheme == 'wasd' else '방향키'
@@ -109,7 +115,7 @@ def render():
         y = lane - h*.07 if i % 2 else lane + h*.07
         draw_rectangle(x, y, x+18, y+1, 23,27,33, filled=True)
     draw_player(w*.70+offset, lane)
-    for i, (x, y) in enumerate(((.51,.36), (.34,.41), (.21,.31))):
+    for i, (x, y) in enumerate(((.51,.36), (.34,.41))[:police_count]):
         # 시트의 실제 경광등 프레임 사용. 별도 색 사각형은 덧그리지 않는다.
         frame = 0 if int(elapsed*5+i)%2 == 0 else 2
         police.clip_composite_draw(frame*418, 627, 418, 627,

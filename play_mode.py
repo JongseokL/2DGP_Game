@@ -2,6 +2,7 @@ from pico2d import (get_events, SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_EQUALS,
                     clear_canvas, update_canvas)
 from map import Map
 from car import Car
+from police_pursuit import PolicePursuit
 from civilian import CivilianTraffic
 from crossing import CrossingTraffic
 from junction import JunctionControl
@@ -14,17 +15,20 @@ import game_world
 from hud import RaceHUD
 
 engine_level = 1
+police_count = 1
+police_pursuit = None
 road_map = player_car = traffic = crossing_traffic = junction = None
 oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None
 weapons = ()
 
 
 def init():
-    global road_map, player_car, traffic, crossing_traffic, junction
+    global road_map, player_car, traffic, crossing_traffic, junction, police_pursuit
     global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons
     game_world.clear()
     road_map = Map()
     player_car = Car(engine_level=engine_level)
+    police_pursuit = PolicePursuit(player_car, police_count)
     traffic = CivilianTraffic()
     crossing_traffic = CrossingTraffic(traffic.assets)
     junction = JunctionControl()
@@ -35,7 +39,7 @@ def init():
     weapons = (oil_weapon, mine_weapon, bullet_weapon)
     game_world.add_object(road_map, 0)
     game_world.add_objects((oil_weapon, mine_weapon, traffic, crossing_traffic,
-                            bullet_weapon, player_car), 1)
+                            bullet_weapon, police_pursuit, player_car), 1)
     game_world.add_object(RaceHUD(road_map, countdown_timer), 2)
 
 
@@ -65,6 +69,7 @@ def update():
         return
     player_car.update(frame_time)
     road_map.update(player_car.travel_distance)
+    police_pursuit.update(frame_time, player_car)
     oil_weapon.update(frame_time, player_car.travel_distance)
     mine_weapon.update(frame_time, player_car.travel_distance)
     bullet_weapon.update(frame_time)
@@ -81,10 +86,11 @@ def render():
 
 
 def finish():
-    global road_map, player_car, traffic, crossing_traffic, junction
+    global road_map, player_car, traffic, crossing_traffic, junction, police_pursuit
     global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons
     game_world.clear()
     weapons = ()
+    police_pursuit = None
     road_map = player_car = traffic = crossing_traffic = junction = None
     oil_weapon = mine_weapon = bullet_weapon = countdown_timer = None
 
