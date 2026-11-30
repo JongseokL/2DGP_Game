@@ -23,8 +23,9 @@ class TitleMenu:
         # Normalized coordinates measured from the top-left of the title image.
         if self.page == 'title':
             return {'start': (0.035, 0.445, 0.40, 0.535),
-                    'settings': (0.035, 0.565, 0.40, 0.650),
-                    'quit': (0.035, 0.680, 0.40, 0.765)}
+                    'load': (0.035, 0.550, 0.40, 0.635),
+                    'settings': (0.035, 0.655, 0.40, 0.740),
+                    'quit': (0.035, 0.760, 0.40, 0.845)}
         return {'quieter': (.48, .29, .57, .39),
                 'louder': (.77, .29, .86, .39),
                 'arrows': (.48, .48, .65, .58),
@@ -41,6 +42,9 @@ class TitleMenu:
         if self.page == 'title':
             if action == 'settings':
                 self.page, self.hover = 'settings', 'quieter'
+            elif action == 'load':
+                import save_overlay
+                save_overlay.request(load=True)
             elif action in ('start', 'quit'):
                 return action
         elif action == 'save':
@@ -83,7 +87,7 @@ class TitleMenu:
         width, height = get_canvas_width(), get_canvas_height()
         if self.page == 'title':
             self.image.draw(width / 2, height / 2, width, height)
-            for name, label in (('start', '게임 시작'), ('settings', '설정'), ('quit', '종료')):
+            for name, label in (('start', '게임 시작'), ('load', '불러오기'), ('settings', '설정'), ('quit', '종료')):
                 left, top, right, bottom = self.buttons()[name]
                 active = self.hover == name
                 background = (255, 190, 35) if active else (18, 24, 33)

@@ -15,6 +15,9 @@ def init():
 def handle_events():
     for event in get_events():
         action = 'quit' if event.type == SDL_QUIT else menu.handle_event(event)
+        import save_overlay
+        if save_overlay.active:
+            return
         if action == 'quit':
             game_framework.quit()
             return

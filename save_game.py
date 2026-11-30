@@ -8,6 +8,7 @@ SAVE_PATH = Path(__file__).resolve().parent / 'saves' / 'progress.pkl'
 FIELDS = ('engine_level', 'reputation', 'currency', 'control_scheme',
           'sound_volume', 'vehicle_color', 'vehicle_model')
 load_message = ''
+active_slot = 1
 
 class DataUnpickler(pickle.Unpickler):
     def find_class(self, module, name):
@@ -65,42 +66,71 @@ class GameSave:
             setattr(session_state, key, value)
 
 
-def save():
+def slot_path(slot, reading=False):
+    if type(slot) is not int or slot not in (1,2,3):
+        raise ValueError('Invalid save slot')
+    path = SAVE_PATH.parent / f'slot_{slot}.pkl'
+    # 최초 저장 파일은 슬롯 1의 이전 데이터로 취급한다.
+    if reading and slot == 1 and not path.exists() and SAVE_PATH.exists():
+        return SAVE_PATH
+    return path
+
+def read_slot(slot):
+    with slot_path(slot, reading=True).open('rb') as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('Oversized save')
+    saved = DataUnpickler(io.BytesIO(raw)).load()
+    if type(saved) is dict:
+        legacy = GameSave.__new__(GameSave)
+        legacy.__setstate__(saved)
+        saved = legacy
+    if type(saved) is not GameSave:
+        raise ValueError('Invalid save object')
+    saved.__getstate__()
+    return saved
+
+def slot_summary(slot):
+    try:
+        saved = read_slot(slot)
+    except FileNotFoundError:
+        return '비어 있음'
+    except (OSError, ValueError, TypeError, KeyError, EOFError, pickle.UnpicklingError):
+        return '불러올 수 없는 저장 파일'
+    names = {'van':'기본 밴','luxury_sedan':'고급 세단',
+             'sports_car_01':'스포츠카 1','sports_car_02':'스포츠카 2'}
+    return f'{names[saved.vehicle_model]} / 엔진 Lv.{saved.engine_level} / ${saved.currency:,}'
+
+def save(slot=None):
+    global active_slot
+    slot = active_slot if slot is None else slot
+    path = slot_path(slot)
     data = GameSave()
-    data.__getstate__()  # 파일을 열기 전에 저장할 값을 검증한다.
-    SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    temporary = SAVE_PATH.with_suffix('.tmp')
+    data.__getstate__()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix('.tmp')
     try:
         with temporary.open('wb') as stream:
             pickle.dump(data, stream, protocol=pickle.HIGHEST_PROTOCOL)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, SAVE_PATH)
+        os.replace(temporary, path)
+        active_slot = slot
     finally:
         if temporary.exists():
             temporary.unlink()
 
-def load():
-    global load_message
-    if not SAVE_PATH.exists():
-        return False
+def load(slot=1):
+    global load_message, active_slot
     try:
-        with SAVE_PATH.open('rb') as stream:
-            raw = stream.read(65537)
-        if len(raw) > 65536:
-            raise ValueError('Oversized save')
-        saved = DataUnpickler(io.BytesIO(raw)).load()
-        if type(saved) is dict:
-            # 기존 딕셔너리 형식의 저장 파일도 계속 불러온다.
-            legacy = GameSave.__new__(GameSave)
-            legacy.__setstate__(saved)
-            saved = legacy
-        if type(saved) is not GameSave:
-            raise ValueError('Invalid save object')
-        saved.__getstate__()
+        saved = read_slot(slot)
+    except FileNotFoundError:
+        load_message = '빈 슬롯입니다. 다른 슬롯을 선택하세요.'
+        return False
     except (OSError, ValueError, TypeError, KeyError, EOFError, pickle.UnpicklingError):
-        load_message = '저장 파일을 불러오지 못했습니다. 기본 상태로 시작합니다.'
+        load_message = '불러오지 못했습니다. 다른 슬롯을 선택하세요.'
         return False
     saved.apply()
-    load_message = '저장한 게임을 불러왔습니다.'
+    active_slot = slot
+    load_message = f'슬롯 {slot}의 게임을 불러왔습니다.'
     return True
