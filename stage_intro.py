@@ -118,8 +118,9 @@ def render():
     for i, (x, y) in enumerate(((.51,.36), (.34,.41))[:police_count]):
         # 시트의 실제 경광등 프레임 사용. 별도 색 사각형은 덧그리지 않는다.
         frame = 0 if int(elapsed*5+i)%2 == 0 else 2
-        police.clip_composite_draw(frame*418, 627, 418, 627,
-                                   -math.pi/2, '', w*x+offset, h*y, 49,78)
+        left = 99 if frame == 0 else 884
+        police.clip_composite_draw(left, 677, 270, 552,
+                                   -math.pi/2, '', w*x+offset, h*y, 32,69)
     centered(small, 17, 'ESC  돌아가기', h*.08, (75,81,90))
     update_canvas()
 
