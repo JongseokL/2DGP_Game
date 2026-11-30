@@ -38,8 +38,8 @@ def handle_events():
         if event.type==SDL_QUIT:
             game_framework.quit();return
         if event.type==SDL_KEYDOWN and event.key==SDLK_ESCAPE:
-            import hub_mode
-            game_framework.change_mode(hub_mode);return
+            import stage_select
+            game_framework.change_mode(stage_select);return
 
 def update():
     global elapsed, transitioned
