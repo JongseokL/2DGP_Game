@@ -1,5 +1,6 @@
 from pathlib import Path
 import random
+import stage_config
 import impact_motion
 from traffic_ai import update_traffic_speeds
 
@@ -14,7 +15,7 @@ class CivilianCar:
     def __init__(self, image, clip, lane, direction, y=0):
         self.image, self.clip = image, clip
         self.lane, self.direction = lane, direction
-        centers = (856, 981, 1113, 1247) if direction == 1 else (201, 336, 468, 592)
+        centers = stage_config.lane_centers(direction)
         self.x = centers[lane] * get_canvas_width() / 1448
         self.y = y
         self.base_speed = 216.0 if direction == 1 else 252.0
@@ -33,12 +34,13 @@ class CivilianCar:
 
 
 class CivilianTraffic:
-    def __init__(self):
+    def __init__(self, oncoming_only=False):
         root = Path(__file__).resolve().parent / 'assets' / 'images' / 'vehicles'
         self.assets = [(load_image(str(root / name)), forward, oncoming)
                        for name, forward, oncoming in CIVILIAN_FRAMES]
         self.cars = []
         self.spawn_timers = {-1: 0.0, 1: 0.0}
+        self.directions = (-1,) if oncoming_only else (-1, 1)
 
     def update(self, frame_time, road_distance, player=None, junction=None):
         if frame_time <= 0:
@@ -53,7 +55,7 @@ class CivilianTraffic:
                      if car.y + car.height / 2 >= -2
                      and car.y - car.height / 2 <= height + 2]
         player_speed = road_distance / frame_time
-        for direction in (-1, 1):
+        for direction in self.directions:
             self.spawn_timers[direction] -= frame_time
             if self.spawn_timers[direction] > 0:
                 continue
@@ -63,7 +65,7 @@ class CivilianTraffic:
                 continue
             from_top = relative_speed < 0
             lanes = []
-            for lane in range(4):
+            for lane in range(len(stage_config.lane_centers(direction))):
                 same_lane = [c for c in self.cars
                              if c.direction == direction and c.lane == lane]
                 if from_top:

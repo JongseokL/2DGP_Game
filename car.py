@@ -1,6 +1,7 @@
 from pathlib import Path
 from engine import Engine
 import session_state
+import stage_config
 
 from pico2d import (load_image, get_canvas_width, get_canvas_height,
                     SDL_KEYDOWN, SDL_KEYUP, SDLK_LEFT, SDLK_RIGHT,
@@ -25,6 +26,8 @@ class Car:
                       / 'player' / filename)
         self.image = load_image(str(image_path))
         self.x = 1163 * 1100 / 1350
+        if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map') == 'rural':
+            self.x = stage_config.lane_centers(1)[-1] * get_canvas_width() / 1448
         self.y = get_canvas_height() / 2
         self.width = 80 * 1100 / 1350 * 270 / 253
         self.height = 180 * 880 / 1080

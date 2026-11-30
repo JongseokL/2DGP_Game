@@ -19,10 +19,10 @@ elapsed = 0.0
 initial_currency = 0
 bonus = 0
 transitioned = False
-player = police = heading = font = small = None
+player = police = police_bus = heading = font = small = None
 
 def init():
-    global elapsed, initial_currency, bonus, transitioned, player, police, heading, font, small
+    global elapsed, initial_currency, bonus, transitioned, player, police, police_bus, heading, font, small
     global police_count, START_BONUS
     START_BONUS = stage_config.START_REWARD
     police_count=random.randint(stage_config.POLICE_MIN,stage_config.POLICE_MAX)
@@ -31,6 +31,7 @@ def init():
     bonus=START_BONUS if type(START_BONUS) is int and START_BONUS>0 else 0
     player=Car(session_state.engine_level)
     police=load_image(str(Path(__file__).resolve().parent/'assets/images/vehicles/police_compact_sheet_v1.png'))
+    police_bus=load_image(str(Path(__file__).resolve().parent/'assets/images/vehicles/police_bus_sheet_v1.png'))
     path=str(Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/malgunbd.ttf')
     heading=load_font(path,44);font=load_font(path,28);small=load_font(path,17)
 
@@ -99,7 +100,7 @@ def render():
     else:
         chase = elapsed - BONUS_DURATION
         alpha = smooth(chase / .3) * (1 - smooth((chase - 2.35) / .45))
-        centered(small, 17, f'STAGE {stage_config.STAGE_NUMBER:02d} · 기본 도로', h*.70, tint((228,180,82), alpha))
+        centered(small, 17, f'STAGE {stage_config.STAGE_NUMBER:02d} · {stage_config.STAGE_NAME}', h*.70, tint((228,180,82), alpha))
         title = '출발 준비' if chase < 2.05 else '출발'
         centered(heading, 44, title, h*.61, tint((245,245,245), alpha))
         controls = 'WASD' if session_state.control_scheme == 'wasd' else '방향키'
@@ -116,16 +117,20 @@ def render():
         y = lane - h*.07 if i % 2 else lane + h*.07
         draw_rectangle(x, y, x+18, y+1, 23,27,33, filled=True)
     draw_player(w*.70+offset, lane)
-    for i, (x, y) in enumerate(((.51,.36), (.34,.41), (.20,.31))[:police_count]):
+    for i, (x, y) in enumerate(((.51,.36), (.34,.41), (.20,.31), (.48,.47), (.32,.28), (.56,.28))[:police_count-stage_config.POLICE_BUS_COUNT]):
         # 시트의 실제 경광등 프레임 사용. 별도 색 사각형은 덧그리지 않는다.
         frame = 0 if int(elapsed*5+i)%2 == 0 else 2
         left = 99 if frame == 0 else 884
         police.clip_composite_draw(left, 677, 270, 552,
                                    -math.pi/2, '', w*x+offset, h*y, 32,69)
+    for bus_index in range(stage_config.POLICE_BUS_COUNT):
+        left=140 if int(elapsed*5+bus_index)%2==0 else 910
+        bus_y=h*(.48-.10*bus_index) if stage_config.POLICE_BUS_COUNT>=4 else h*(.41-.12*bus_index)
+        police_bus.clip_composite_draw(left,635,200,610,-math.pi/2,'',w*.10+offset,bus_y,26,86)
     centered(small, 17, 'ESC  돌아가기', h*.08, (75,81,90))
     update_canvas()
 
 
 def finish():
-    global player,police,heading,font,small
-    player=police=heading=font=small=None
+    global player,police,police_bus,heading,font,small
+    player=police=police_bus=heading=font=small=None

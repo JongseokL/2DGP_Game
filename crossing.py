@@ -1,4 +1,5 @@
 import math
+import stage_config
 import impact_motion
 import random
 from traffic_ai import update_traffic_speeds
@@ -31,14 +32,15 @@ class CrossingCar:
 
 
 class CrossingTraffic:
-    def __init__(self, assets):
+    def __init__(self, assets, enabled=True):
         # Reuse only civilian textures already loaded by CivilianTraffic.
+        self.enabled = enabled
         self.assets = assets
         self.cars = []
         self.timers = {}
 
     def update(self, dt, road_distance, intersections, player=None, junction=None):
-        if dt <= 0:
+        if not self.enabled or dt <= 0:
             return
         width, height = get_canvas_width(), get_canvas_height()
         update_traffic_speeds(self.cars, dt, 'x', player)
@@ -52,6 +54,8 @@ class CrossingTraffic:
         active = set()
         # Image coordinates measured from the top of the final v2 intersection.
         lanes = ((433, -1), (503, -1), (578, 1), (650, 1))
+        if stage_config.STAGE_SETTINGS[stage_config.STAGE_NUMBER].get('map') == 'rural':
+            lanes = ((445, -1), (511, -1), (580, 1), (650, 1))
         for tile, bottom in intersections:
             for lane, (source_y, direction) in enumerate(lanes):
                 key = (tile, lane)

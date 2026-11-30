@@ -1,4 +1,5 @@
 from pathlib import Path
+import stage_config
 
 from pico2d import load_image, get_canvas_width, get_canvas_height
 
@@ -10,8 +11,9 @@ INTERSECTION_INTERVAL = 6
 class Map:
     def __init__(self):
         root = Path(__file__).resolve().parent / 'assets' / 'images' / 'maps'
-        self.image = load_image(str(root / 'road_two_way_8lane_ground_detail_v2.png'))
-        self.intersection_image = load_image(str(root / 'road_intersection_matched_v2.png'))
+        road, intersection = stage_config.map_assets()
+        self.image = load_image(str(root / road))
+        self.intersection_image = load_image(str(root / intersection))
         self.scroll = 0.0
         self.tile_index = 0
         self.total_distance = 0.0

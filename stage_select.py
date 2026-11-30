@@ -9,7 +9,7 @@ import game_framework
 import stage_config
 from stage_reputation import REPUTATION_REWARDS
 
-STAGES = tuple({'number':number, 'name':'기본 도로' if number in stage_config.STAGE_SETTINGS else '준비 중',
+STAGES = tuple({'number':number, 'name':stage_config.STAGE_SETTINGS.get(number, {}).get('name', '준비 중'),
                 'unlocked':number in stage_config.STAGE_SETTINGS} for number in range(1,11))
 selected = 0
 focus = 'start'
@@ -18,7 +18,8 @@ preview = lock_image = title_font = font = small = None
 def init():
     global preview,lock_image,title_font,font,small,focus
     root=Path(__file__).resolve().parent
-    preview=load_image(str(root/'assets/images/maps/road_two_way_8lane_ground_detail_v2.png'))
+    preview={number:load_image(str(root/'assets/images/maps'/stage_config.map_assets(number)[0]))
+             for number in stage_config.STAGE_SETTINGS}
     lock_image=load_image(str(root/'assets/images/ui/stage_locked_v1.png'))
     path=str(Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/malgunbd.ttf')
     title_font=load_font(path,38);font=load_font(path,26);small=load_font(path,18)
@@ -75,8 +76,9 @@ def render():
     draw_rectangle(w*.15,h*.22,w*.85,h*.76,24,30,39,filled=True)
     if unlocked:
         # 원본의 가로세로 비율을 유지한 맵 미리보기.
-        pw=w*.34;ph=pw*preview.h/preview.w
-        preview.draw(w*.34,h*.50,pw,ph)
+        image=preview[stage['number']]
+        pw=w*.34;ph=pw*image.h/image.w
+        image.draw(w*.34,h*.50,pw,ph)
     else:
         lock_image.draw(w*.34,h*.51,w*.21,w*.21)
         small.draw(w*.28,h*.31,'LOCKED',(125,135,150))
@@ -84,7 +86,10 @@ def render():
     title_font.draw(w*.55,h*.61,stage['name'],(245,245,245))
     if unlocked:
         small.draw(w*.55,h*.53,f"시작 보상  ${stage_config.STAGE_SETTINGS[stage['number']]['reward']:,}",(200,210,220))
-        small.draw(w*.55,h*.48,f"소형 경찰차 {stage_config.STAGE_SETTINGS[stage['number']]['police_count']}대 · 지속 추격",(160,175,190))
+        settings=stage_config.STAGE_SETTINGS[stage['number']]
+        pursuit=f"소형 {settings['police_count']}대"
+        if settings.get('bus_count',0):pursuit+=f" · 경찰 버스 {settings['bus_count']}대"
+        small.draw(w*.55,h*.48,pursuit+' 추격',(160,175,190))
     else:
         small.draw(w*.55,h*.53,'아직 열리지 않은 스테이지입니다.',(160,175,190))
     small.draw(w*.55,h*.42,f"완주 명성  +{REPUTATION_REWARDS[stage['number']]}",(230,185,80))

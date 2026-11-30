@@ -32,12 +32,15 @@ def hit(a, b, velocities, axis, relative_speed, player, player_speed=None):
         resistance = 1.25 if hasattr(car,'engine') else 1.0
         power = min(340.0, relative_speed*.48)/resistance
         car.impact_drag = 5.5
-        if (a is player or b is player) and hasattr(car, 'direction'):
+        if a is player or b is player:
             # 충돌 감속 전 속도를 사용해 빠르게 들이받을수록 크게 밀리게 한다.
             speed = max(0.0, player.speed if player_speed is None else player_speed)
             # 고속에서도 밀림이 급증하지 않도록 증가폭을 완만하게 제한한다.
             power = 650.0*math.tanh((speed*.85+relative_speed*.18)/650.0)
             car.impact_drag = 4.2
+            if hasattr(car, 'engine'):
+                power *= .9
+                car.lateral_speed = 0.0
         push_axis, push_direction = axis, direction
         # 접촉 면의 바깥쪽으로 밀린다: 뒤에서 추돌하면 전방, 옆면이면 옆쪽.
         # 반대편 차량을 정면에서 치면 그 차량의 후방(화면 위)으로 밀린다.

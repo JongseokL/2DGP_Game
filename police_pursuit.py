@@ -10,10 +10,11 @@ from pico2d import load_image, get_canvas_width, get_canvas_height
 
 
 class PoliceCar:
-    def __init__(self, index, player):
+    def __init__(self, index, player, vehicle_kind='compact'):
         self.rng = random.Random(random.getrandbits(64))
         self.index = index
-        self.width, self.height = 57.0, 116.0
+        self.vehicle_kind = vehicle_kind
+        self.width, self.height = (64.0,196.0) if vehicle_kind=='bus' else (57.0,116.0)
         self.x = max(45, min(get_canvas_width()-45, player.x+self.rng.uniform(-150,150)))
         self.engine = Engine(stage_config.POLICE_ENGINE_LEVEL)
         self.max_speed = self.engine.max_speed * stage_config.POLICE_SPEED_MULTIPLIER
@@ -26,7 +27,7 @@ class PoliceCar:
         self.steer_response = self.rng.uniform(5.5,8.0)
         self.lateral_speed = 0.0
         self.preferred_side = self.rng.choice((-1,1))
-        self.follow_distance = self.rng.uniform(155,225)
+        self.follow_distance = self.rng.uniform(195,270) if vehicle_kind=='bus' else self.rng.uniform(155,225)
         self.flank_threshold = self.rng.uniform(58,90)
         self.closing_response = self.rng.uniform(1.1,1.7)
         self.smoothed_offset_x = 0.0
@@ -97,6 +98,8 @@ class PoliceCar:
         self.smoothed_offset_y += (self.offset_y-self.smoothed_offset_y)*blend
         target_x = max(45,min(get_canvas_width()-45,target_x+self.smoothed_offset_x))
         target_y = player.y+self.smoothed_offset_y
+        if not self.flanking and self.vehicle_kind=='bus':
+            target_y=min(target_y,player.y-195)
         # 실제로 가까이 붙었을 때만 짧은 회피를 한다. 고정 대형을 만들지 않는다.
         separation = 0.0
         for other in others:
@@ -111,8 +114,26 @@ class PoliceCar:
         desired = max(-self.steer_speed,min(self.steer_speed,difference*self.steer_response))
         change_x = self.steer_acceleration*dt
         self.lateral_speed += max(-change_x,min(change_x,desired-self.lateral_speed))
+        # 반동 직후 추격 조향이 밀림을 곧바로 상쇄하지 않도록 잠깐 양보한다.
+        if getattr(self,'impact_time',0.0) > .15:
+            self.lateral_speed *= math.exp(-10*dt)
         movement = self.lateral_speed*dt
-        if abs(difference)<1.0 and abs(self.lateral_speed)<12:
+        # 옆 경찰차의 예상 위치를 확인하여 그 차의 공간으로 끼어들지 않는다.
+        for other in others:
+            if other is self:
+                continue
+            dy = abs(self.y-other.y)
+            future_dy = abs(self.y-other.y+(self.speed-other.speed)*.35)
+            clearance = (self.width+other.width)*.44+16
+            if min(dy,future_dy) < (self.height+other.height)*.47+20:
+                gap = other.x-self.x
+                if gap>0:
+                    movement=min(movement,max(0.0,gap-clearance))
+                elif gap<0:
+                    movement=max(movement,-max(0.0,-gap-clearance))
+        if abs(movement-self.lateral_speed*dt)>1e-6:
+            self.lateral_speed=movement/dt
+        if abs(difference)<1.0 and abs(self.lateral_speed)<12 and abs(movement)>=abs(difference):
             self.x=target_x;self.lateral_speed=0.0
         elif difference*movement>0 and abs(movement)>abs(difference):
             self.x=target_x;self.lateral_speed=0.0
@@ -121,8 +142,19 @@ class PoliceCar:
         self.steer_direction = (-1 if self.lateral_speed<0 else 1) if abs(self.lateral_speed)>18 else 0
         target_speed = max(0.0, min(self.max_speed,
                                    player.speed + (target_y-self.y)*self.closing_response))
+        # 앞 경찰차와의 간격 및 상대 속도로 감속한다. 접촉 직전에 속도를 맞춘다.
+        safe_speed = self.max_speed
+        for other in others:
+            if other is self or other.y<=self.y:
+                continue
+            future_dx=abs(self.x-other.x+(self.lateral_speed-other.lateral_speed)*.35)
+            if min(abs(self.x-other.x),future_dx)<(self.width+other.width)*.44+18:
+                gap=other.y-self.y-(self.height+other.height)*.47
+                safe_speed=min(safe_speed,other.speed+max(0.0,gap-22)/.65)
+        target_speed=min(target_speed,safe_speed)
         change = self.engine.acceleration*dt
         self.speed += max(-change, min(change, target_speed-self.speed))
+        self.speed=min(self.speed,safe_speed)
         self.y += self.speed*dt - player.travel_distance
         self.x = max(self.width/2, min(get_canvas_width()-self.width/2, self.x))
 
@@ -132,7 +164,19 @@ class PolicePursuit:
         self.image = load_image(str(Path(__file__).resolve().parent /
                                    'assets/images/vehicles/police_compact_sheet_v1.png'))
         self.target_count = max(1,min(stage_config.POLICE_MAX,count))
-        self.cars = [PoliceCar(i, player) for i in range(self.target_count)]
+        self.bus_image = load_image(str(Path(__file__).resolve().parent /
+                                       'assets/images/vehicles/police_bus_sheet_v1.png'))
+        self.roster = ['compact']*(self.target_count-stage_config.POLICE_BUS_COUNT)+['bus']*stage_config.POLICE_BUS_COUNT
+        self.cars = []
+        for index, kind in enumerate(self.roster):
+            car = PoliceCar(index, player, kind)
+            # 대수가 많아도 초기 차량이 겹치지 않도록 뒤쪽으로 배치한다.
+            for other in sorted(self.cars, key=lambda item: item.y, reverse=True):
+                if abs(car.x-other.x) < (car.width+other.width)/2+12:
+                    gap = (car.height+other.height)/2+20
+                    if abs(car.y-other.y) < gap:
+                        car.y = other.y-gap
+            self.cars.append(car)
         self.elapsed = 0.0
 
     def update(self, dt, player):
@@ -152,7 +196,9 @@ class PolicePursuit:
                 survivors.append(car)
         self.cars = survivors
         while len(self.cars) < self.target_count:
-            car = PoliceCar(len(self.cars), player)
+            occupied = {car.index for car in self.cars}
+            index = next(i for i in range(self.target_count) if i not in occupied)
+            car = PoliceCar(index, player, self.roster[index])
             car.y = -car.height*.62-8
             car.speed = car.max_speed
             # 진입 지점이 겹치지 않도록 가능한 후보 중 가장 여유 있는 곳을 고른다.
@@ -163,6 +209,14 @@ class PolicePursuit:
 
     def draw(self):
         for car in self.cars:
+            if car.vehicle_kind == 'bus':
+                if car.steer_direction:
+                    left = 95 if car.steer_direction<0 else 850
+                    impact_motion.draw(self.bus_image,(left,5,300,610),car,width=car.width*300/200)
+                else:
+                    left = 140 if int(self.elapsed*5+car.index)%2==0 else 910
+                    impact_motion.draw(self.bus_image,(left,635,200,610),car)
+                continue
             if car.steer_direction:
                 # 아래 조향 프레임도 차체 중심을 기준으로 동일한 크기로 자른다.
                 left = 65 if car.steer_direction < 0 else 856
