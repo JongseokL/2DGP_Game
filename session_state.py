@@ -1,4 +1,4 @@
-# Shared for the current application session; no save-file system yet.
+# Shared state; save_game persists progress and settings between sessions.
 engine_level = 1
 reputation = 0
 

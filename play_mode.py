@@ -90,3 +90,16 @@ def return_to_hub():
     import hub_mode
     session_state.engine_level = player_car.engine_level
     game_framework.change_mode(hub_mode)
+
+
+def prepare_save():
+    import session_state
+    if player_car is not None:
+        session_state.engine_level = player_car.engine_level
+
+
+def pause_save(elapsed):
+    if countdown_timer is not None:
+        countdown_timer.end_time += elapsed
+    if player_car is not None:
+        player_car.pressed_keys.clear()

@@ -16,8 +16,10 @@ def change_mode(mode):
 
 
 def quit():
-    global running
-    running = False
+    import save_overlay
+    if stack and hasattr(stack[-1], "prepare_save"):
+        stack[-1].prepare_save()
+    save_overlay.request(exit_after=True)
 
 
 def run(start_mode):
@@ -28,10 +30,20 @@ def run(start_mode):
         previous = time.perf_counter()
         while running and stack:
             now = time.perf_counter()
-            frame_time = min(max(0.0, now - previous), 0.05)
+            elapsed = max(0.0, now - previous)
+            frame_time = min(elapsed, 0.05)
             previous = now
             mode = stack[-1]
+            import save_overlay
+            if save_overlay.active:
+                if hasattr(mode, "pause_save"):
+                    mode.pause_save(elapsed)
+                save_overlay.tick()
+                delay(0.01)
+                continue
             mode.handle_events()
+            if save_overlay.active:
+                continue
             if not running:
                 break
             if stack[-1] is not mode:

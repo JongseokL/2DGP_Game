@@ -29,7 +29,8 @@ class TitleMenu:
                 'louder': (.77, .29, .86, .39),
                 'arrows': (.48, .48, .65, .58),
                 'wasd': (.68, .48, .86, .58),
-                'back': (.38, .76, .62, .86)}
+                'save': (.25, .76, .48, .86),
+                'back': (.52, .76, .78, .86)}
 
     def hit_test(self, x, y):
         x, y = x / get_canvas_width(), y / get_canvas_height()
@@ -42,6 +43,9 @@ class TitleMenu:
                 self.page, self.hover = 'settings', 'quieter'
             elif action in ('start', 'quit'):
                 return action
+        elif action == 'save':
+            import save_overlay
+            save_overlay.request()
         elif action == 'back':
             self.page, self.hover = 'title', 'settings'
         elif action == 'quieter':
@@ -90,6 +94,9 @@ class TitleMenu:
                                        (1-(top+bottom)/2) * height, label, foreground)
         else:
             draw_rectangle(0, 0, width, height, 15, 20, 28, filled=True)
+            import save_game
+            if save_game.load_message:
+                self.font.draw(width*.06,height*.07,save_game.load_message,(190,195,205))
             self.heading_font.draw(width * .44, height * .86, '설정', (245, 245, 245))
             self.font.draw(width * .16, height * .66, '게임 소리', (245, 245, 245))
             self.font.draw(width * .60, height * .66,
@@ -98,7 +105,7 @@ class TitleMenu:
             self.font.draw(width * .16, height * .32,
                            '위 / W: 가속    아래 / S: 브레이크', (190, 195, 205))
             for name, label in [('quieter', '−'), ('louder', '+'),
-                                ('arrows', '방향키'), ('wasd', 'WASD'), ('back', '돌아가기')]:
+                                ('arrows', '방향키'), ('wasd', 'WASD'), ('save', '게임 저장'), ('back', '돌아가기')]:
                 left, top, right, bottom = self.buttons()[name]
                 active = name == session_state.control_scheme
                 color = (255, 190, 35) if active else (45, 53, 65)
