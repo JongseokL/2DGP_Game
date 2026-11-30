@@ -11,7 +11,7 @@ from car import Car
 
 START_BONUS = None
 BONUS_DURATION = 2.0
-INTRO_DURATION = 5.5
+INTRO_DURATION = 4.8
 elapsed = 0.0
 initial_currency = 0
 bonus = 0
@@ -26,7 +26,7 @@ def init():
     player=Car(session_state.engine_level)
     police=load_image(str(Path(__file__).resolve().parent/'assets/images/vehicles/police_compact_sheet_v1.png'))
     path=str(Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts/malgunbd.ttf')
-    heading=load_font(path,46);font=load_font(path,30);small=load_font(path,20)
+    heading=load_font(path,44);font=load_font(path,28);small=load_font(path,17)
 
 def handle_events():
     for event in get_events():
@@ -47,51 +47,76 @@ def update():
         play_mode.engine_level=session_state.engine_level
         game_framework.change_mode(play_mode)
 
-def draw_player(x,y):
-    if player.vehicle_model=='van':
-        crop=(492,35,270,552);width,height=37,76
+def smooth(value):
+    value = max(0.0, min(1.0, value))
+    return value * value * (3.0 - 2.0 * value)
+
+
+def centered(face, size, text, y, color):
+    # 짧은 한글/영문 제목을 화면 중심에 맞춘다.
+    units = sum(1.0 if ord(char) > 127 else .56 for char in text)
+    face.draw((get_canvas_width() - units * size) / 2, y, text, color)
+
+
+def tint(color, opacity):
+    return tuple(round(component * max(0.0, min(1.0, opacity))) for component in color)
+
+
+def draw_player(x, y):
+    if player.vehicle_model == 'van':
+        crop = (492, 35, 270, 552)
+        width, height = 36, 74
     else:
-        crop=(418,0,418,627);width,height=56,86
-    player.image.clip_composite_draw(*crop,-math.pi/2,'',x,y,width,height)
+        crop = (418, 0, 418, 627)
+        width, height = 49, 82
+    player.image.clip_composite_draw(*crop, -math.pi/2, '', x, y, width, height)
+
 
 def render():
-    w,h=get_canvas_width(),get_canvas_height()
-    clear_canvas();draw_rectangle(0,0,w,h,0,0,0,filled=True)
-    # 첫 장면: 금액 숫자가 올라가면서 합계로 이동한다.
-    progress=min(1.0,elapsed/BONUS_DURATION)
-    counted=round(bonus*(1-(1-progress)**3))
-    if elapsed<BONUS_DURATION:
-        draw_rectangle(w*.16,h*.59,w*.84,h*.67,35,125,155,filled=True)
-        draw_rectangle(w*.14,h*.44,w*.86,h*.59,24,27,32,filled=True)
-        font.draw(w*.21,h*.62,'STAGE START BONUS',(235,245,255))
-        text='지급액 미정' if START_BONUS is None else f'+ ${counted:,}'
-        heading.draw(w*.23,h*.51+math.sin(progress*math.pi)*12,text,(255,215,105))
-        small.draw(w*.16,h*.35,f'보유 ${initial_currency:,}',(170,180,190))
-        if bonus:small.draw(w*.54,h*.35,f'→ ${initial_currency+counted:,}',(245,245,245))
-        draw_player(w*(.22+.55*progress),h*.24)
+    w, h = get_canvas_width(), get_canvas_height()
+    clear_canvas()
+    draw_rectangle(0, 0, w, h, 0, 0, 0, filled=True)
+    # 검은 바탕, 흰 제목, 금색 강조선만 사용한다.
+    if elapsed < BONUS_DURATION:
+        alpha = smooth(elapsed / .35) * (1 - smooth((elapsed - 1.65) / .35))
+        counted = round(bonus * smooth((elapsed - .3) / 1.1))
+        title = '시작 지원금' if bonus else '보유 금액'
+        amount = f'+ ${counted:,}' if bonus else f'${initial_currency:,}'
+        centered(small, 17, title, h*.65, tint((145,151,160), alpha))
+        centered(heading, 44, amount, h*.56, tint((245,245,245), alpha))
+        draw_rectangle(w*.47, h*.49, w*.53, h*.492,
+                       *tint((228,180,82), alpha), filled=True)
+        if bonus:
+            centered(small, 17, f'보유 ${initial_currency+counted:,}', h*.43,
+                     tint((145,151,160), alpha))
     else:
-        chase=elapsed-BONUS_DURATION
-        controls='W / A / S / D' if session_state.control_scheme=='wasd' else '방향키 ↑ ↓ ← →'
-        small.draw(w*.16,h*.84,f'이동  {controls}     브레이크  '+('S' if session_state.control_scheme=='wasd' else '↓'),(220,225,235))
-        small.draw(w*.16,h*.79,'오일 O    지뢰 I    총알 P    |    ESC 돌아가기',(180,190,200))
-        draw_rectangle(w*.15,h*.61,w*.85,h*.71,35,39,45,filled=True)
-        heading.draw(w*.34,h*.65,'GET READY!' if chase<2.7 else 'GO!',(255,215,100))
-        # 오른쪽으로 달아나는 플레이어와 서로 다른 간격으로 따라오는 경찰차.
-        depart=max(0,chase-2.7)*w*.8
-        px=w*.72+math.sin(chase*2.8)*w*.025+depart
-        py=h*.42+math.sin(chase*3.2)*h*.04
-        draw_player(px,py)
-        for i in range(7):
-            x=w*(.12+(i%3)*.17)+math.sin(chase*3+i)*w*.025+depart
-            y=h*(.25+(i%3)*.08)+math.sin(chase*3.2+i*.7)*h*.025
-            if i>=3:y-=h*.08
-            if i>=6:y+=h*.25
-            frame=0 if int(chase*8+i)%2==0 else 2
-            police.clip_composite_draw(frame*418,627,418,627,-math.pi/2,'',x,y,53,81)
-            light=(255,50,65) if frame==0 else (50,135,255)
-            draw_rectangle(x-4,y-3,x+4,y+3,*light,filled=True)
-        small.draw(w*.16,h*.12,'경찰의 추격을 피해 목적지까지 달리세요.',(160,170,185))
+        chase = elapsed - BONUS_DURATION
+        alpha = smooth(chase / .3) * (1 - smooth((chase - 2.35) / .45))
+        centered(small, 17, 'PURSUIT', h*.70, tint((228,180,82), alpha))
+        title = '출발 준비' if chase < 2.05 else '출발'
+        centered(heading, 44, title, h*.61, tint((245,245,245), alpha))
+        controls = 'WASD' if session_state.control_scheme == 'wasd' else '방향키'
+        centered(small, 17, f'{controls} 이동   /   O · I · P 무기', h*.22,
+                 tint((125,132,143), alpha))
+    # 화면 왼쪽에서 진입해 대열을 유지하다가 함께 오른쪽으로 가속한다.
+    entry = smooth((elapsed - .15) / 1.05)
+    exit_progress = max(0.0, (elapsed - 3.85) / .95)
+    offset = -(1-entry)*w*.95 + exit_progress**2*w*1.05
+    lane = h*.36
+    # 속도선은 차량 뒤의 짧은 선으로만 표현한다.
+    for i in range(8):
+        x = w*.18 + ((i*83 - elapsed*130) % (w*.61))
+        y = lane - h*.07 if i % 2 else lane + h*.07
+        draw_rectangle(x, y, x+18, y+1, 23,27,33, filled=True)
+    draw_player(w*.70+offset, lane)
+    for i, (x, y) in enumerate(((.51,.36), (.34,.41), (.21,.31))):
+        # 시트의 실제 경광등 프레임 사용. 별도 색 사각형은 덧그리지 않는다.
+        frame = 0 if int(elapsed*5+i)%2 == 0 else 2
+        police.clip_composite_draw(frame*418, 627, 418, 627,
+                                   -math.pi/2, '', w*x+offset, h*y, 49,78)
+    centered(small, 17, 'ESC  돌아가기', h*.08, (75,81,90))
     update_canvas()
+
 
 def finish():
     global player,police,heading,font,small
