@@ -3,6 +3,7 @@ import os
 from pico2d import load_image, load_font, draw_rectangle, get_canvas_width, get_canvas_height
 import session_state
 from engine import Engine
+from weapon_system import CATALOG
 
 PAGES = ('maintenance', 'colors', 'engine', 'vehicle', 'weapons')
 TABS = {'colors': '차량 색상', 'engine': '엔진 업그레이드',
@@ -38,12 +39,18 @@ class WorkshopUI:
                            'model_luxury_sedan': (.52,.71,.74,.78),
                            'model_sports_car_01': (.28,.80,.50,.87),
                            'model_sports_car_02': (.52,.80,.74,.87)})
+        elif page == 'weapons':
+            for i,key in enumerate(CATALOG):
+                result['weapon_'+key]=(.29,.27+i*.13,.75,.38+i*.13)
         elif page == 'engine':
             result['increase'] = (.29,.74,.74,.82)
         result['back'] = (.03,.86,.25,.94)
         return result
 
     def draw(self, page, selected, people):
+        if page=='weapons':
+            self.draw_weapons(selected)
+            return
         w,h = get_canvas_width(),get_canvas_height()
         self.background.draw(w / 2, h / 2, w, h)
         self.heading.draw(w*.03,h*.92,'차량 정비', (245,245,245))
@@ -111,3 +118,23 @@ class WorkshopUI:
                 self.font.draw((l+.012)*w,(1-(t+b)/2)*h,labels[name],(20,23,28) if active else (245,245,245))
             if name == page or name == 'model_' + session_state.vehicle_model:
                 draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,255,190,35)
+
+
+    def draw_weapons(self, selected):
+        w,h=get_canvas_width(),get_canvas_height()
+        self.background.draw(w/2,h/2,w,h)
+        draw_rectangle(w*.27,h*.15,w*.78,h*.85,18,25,35,filled=True)
+        self.heading.draw(w*.29,h*.80,'무기 상점',(245,245,245))
+        self.small.draw(w*.29,h*.75,f'보유 ${session_state.currency:,} · 구매 후 영구 보유',(255,200,70))
+        for key,(l,t,r,b) in self.buttons('weapons').items():
+            active=key==selected
+            draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,*((255,190,35) if active else (38,47,59)),filled=True)
+            color=(20,23,28) if active else (245,245,245)
+            if key.startswith('weapon_'):
+                kind=key[7:];name,price,interval,description=CATALOG[kind]
+                status='장착 중' if session_state.equipped_weapon==kind else '보유 · 장착' if kind in session_state.owned_weapons else f'구매 ${price:,}'
+                if kind not in session_state.owned_weapons and session_state.currency<price:status+=' · 잔액 부족'
+                self.font.draw((l+.015)*w,(1-t-.035)*h,name+'  /  '+status,color)
+                self.small.draw((l+.015)*w,(1-b+.02)*h,description,color)
+            else:self.font.draw((l+.012)*w,(1-(t+b)/2)*h,TABS.get(key,'돌아가기'),color)
+        self.small.draw(w*.29,h*.18,'Space 후방 발사 · 한 스테이지에 한 종류 고정',(225,230,240))

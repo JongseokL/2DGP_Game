@@ -16,7 +16,7 @@ def update_traffic_speeds(cars, dt, axis, player=None):
         groups.setdefault(key, []).append(car)
     decisions = []
     for car in cars:
-        if getattr(car,'destroyed',False):
+        if getattr(car,'destroyed',False) or getattr(car,'disabled',False):
             car.speed=0.0
             decisions.append((0.0,0.0))
             continue

@@ -78,6 +78,11 @@ def activate(action):
         import agent_mode
         game_framework.change_mode(agent_mode)
         return True
+    if action and action.startswith('weapon_'):
+        from weapon_system import purchase_or_equip
+        purchase_or_equip(action[7:])
+        selected=action
+        return False
     if action == 'client':
         import stage_select
         game_framework.change_mode(stage_select)
@@ -100,7 +105,7 @@ def activate(action):
             selected = 'model_' + session_state.vehicle_model
         else:
             # These information pages do not have upgrade/equipment controls yet.
-            selected = 'back'
+            selected = 'weapon_' + (session_state.equipped_weapon or 'oil')
     elif action in ('model_van', 'model_luxury_sedan', 'model_sports_car_01', 'model_sports_car_02'):
         session_state.purchase_vehicle(action[6:])
         selected = action

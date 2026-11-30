@@ -63,6 +63,8 @@ def hit(a, b, velocities, axis, relative_speed, player, player_speed=None):
 
 def draw(image, clip, car, angle=0.0, width=None, height=None):
     if wreck_images.draw_if_destroyed(car, angle):return
+    if getattr(car,'disabled',False):
+        angle += 3*math.pi*min(1.0,getattr(car,'oil_spin_elapsed',0)/1.5)
     remaining = getattr(car,'impact_time',0.0)
     progress = 1.0-remaining/.55
     tilt = getattr(car,'impact_peak',0.0)*math.sin(math.pi*progress)*(remaining/.55) if remaining>0 else 0.0

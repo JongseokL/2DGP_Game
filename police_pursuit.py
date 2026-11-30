@@ -190,7 +190,7 @@ class PolicePursuit:
             self.started = True
         active=[]
         for car in self.cars:
-            if getattr(car,'destroyed',False):
+            if getattr(car,'destroyed',False) or getattr(car,'disabled',False):
                 self.wrecks.append(car)
                 self.pending.append(car.index)
             else:active.append(car)

@@ -7,9 +7,7 @@ from police_roadblock import PoliceRoadblocks
 from civilian import CivilianTraffic
 from crossing import CrossingTraffic
 from junction import JunctionControl
-from oil import OilWeapon
-from mine import MineWeapon
-from bullet import BulletWeapon
+from weapon_system import StageWeapon, update_disabled
 from timer import CountdownTimer
 import game_framework
 import game_world
@@ -44,16 +42,14 @@ def init():
     traffic = CivilianTraffic(oncoming_only=oncoming_only)
     crossing_traffic = CrossingTraffic(traffic.assets, enabled=not oncoming_only)
     junction = JunctionControl()
-    oil_weapon = OilWeapon()
-    mine_weapon = MineWeapon()
-    bullet_weapon = BulletWeapon()
+    oil_weapon = StageWeapon()
+    mine_weapon = bullet_weapon = None
     countdown_timer = CountdownTimer()
     stage_income = StageIncome(stage_config.START_REWARD)
     stage_reputation = StageReputation(stage_config.STAGE_NUMBER)
-    weapons = (oil_weapon, mine_weapon, bullet_weapon)
+    weapons = (oil_weapon,)
     game_world.add_object(road_map, 0)
-    game_world.add_objects((oil_weapon, mine_weapon, traffic, crossing_traffic,
-                            bullet_weapon, police_pursuit, roadblocks, player_car), 1)
+    game_world.add_objects((traffic, crossing_traffic, police_pursuit, roadblocks, oil_weapon, player_car), 1)
     game_world.add_object(RaceHUD(road_map, countdown_timer, income=stage_income), 2)
 
 
@@ -90,6 +86,7 @@ def update():
     roadblocks.spawn(road_map.visible_intersections())
     vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars + police_pursuit.wrecks + roadblocks.cars
     stage_income.update(frame_time, player_car, vehicles)
+    update_disabled(vehicles, frame_time)
     vehicle_damage.prepare(vehicles)
     impact_motion.prepare(vehicles, frame_time, player_car)
     before = vehicle_collision.snapshot(vehicles)
@@ -108,11 +105,9 @@ def update():
     player_car.travel_distance = vehicle_collision.resolve(
         vehicles, before, frame_time, player_car.travel_distance,
         player_car, crossing_traffic.cars + roadblocks.cars, on_collision=stage_income.collision, walls=road_map.collision_walls())
+    oil_weapon.update(frame_time, player_car.travel_distance, player_car, vehicles, before)
     stage_income.reward_destroyed_police(vehicles)
     road_map.update(player_car.travel_distance)
-    oil_weapon.update(frame_time, player_car.travel_distance)
-    mine_weapon.update(frame_time, player_car.travel_distance)
-    bullet_weapon.update(frame_time)
     if road_map.total_distance >= TARGET_DISTANCE:
         return_to_hub(completed=True)
         return
@@ -158,3 +153,4 @@ def pause_save(elapsed):
         countdown_timer.end_time += elapsed
     if player_car is not None:
         player_car.pressed_keys.clear()
+    for weapon in weapons:weapon.held=False

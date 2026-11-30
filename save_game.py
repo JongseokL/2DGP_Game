@@ -6,7 +6,7 @@ import session_state
 
 SAVE_PATH = Path(__file__).resolve().parent / 'saves' / 'progress.pkl'
 FIELDS = ('engine_level', 'reputation', 'currency', 'control_scheme',
-          'sound_volume', 'vehicle_color', 'vehicle_model', 'owned_vehicles', 'cleared_stages', 'hired_agents')
+          'sound_volume', 'vehicle_color', 'vehicle_model', 'owned_vehicles', 'cleared_stages', 'hired_agents', 'owned_weapons', 'equipped_weapon')
 load_message = ''
 active_slot = 1
 
@@ -17,7 +17,7 @@ class DataUnpickler(pickle.Unpickler):
         raise pickle.UnpicklingError('Unsupported save object')
 
 def validate(data):
-    if type(data) is not dict or data.get('version') not in (1, 2, 3):
+    if type(data) is not dict or data.get('version') not in (1, 2, 3, 4):
         raise ValueError('Unsupported save format')
     values = data['state']
     if type(values) is dict and data['version'] == 1:
@@ -30,6 +30,10 @@ def validate(data):
         values = dict(values)
         values.setdefault('cleared_stages', ())
         values.setdefault('hired_agents', ())
+    if type(values) is dict and data['version']<4:
+        values=dict(values)
+        values.setdefault('owned_weapons', ())
+        values.setdefault('equipped_weapon', None)
     if type(values) is not dict or set(values) != set(FIELDS):
         raise ValueError('Invalid save fields')
     for key, low, high in [('engine_level',1,10), ('sound_volume',0,100),
@@ -57,6 +61,12 @@ def validate(data):
         raise ValueError('Invalid cleared stages')
     if type(agents) is not tuple or agents not in ((), ('city',), ('city','desert'), ('city','desert','rural')):
         raise ValueError('Invalid agents')
+    owned_weapons=values['owned_weapons']
+    if (type(owned_weapons) is not tuple or len(owned_weapons)>4
+            or any(type(k) is not str or k not in ('oil','gun','mine','cannon') for k in owned_weapons)
+            or len(set(owned_weapons))!=len(owned_weapons)
+            or (values['equipped_weapon'] is not None and values['equipped_weapon'] not in owned_weapons)):
+        raise ValueError('Invalid weapon ownership')
     return values
 
 
@@ -69,7 +79,9 @@ class GameSave:
 
     def __getstate__(self):
         # pickle.dump가 자동 호출한다. 임시 속성 등이 추가되어도 저장하지 않는다.
-        data = {'version': 3, 'state': {
+        data = {'version': 4, 'state': {
+            'owned_weapons': self.owned_weapons,
+            'equipped_weapon': self.equipped_weapon,
             'cleared_stages': self.cleared_stages,
             'hired_agents': self.hired_agents,
             'owned_vehicles': self.owned_vehicles,

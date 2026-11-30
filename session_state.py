@@ -43,3 +43,6 @@ def purchase_vehicle(model):
 
 cleared_stages = ()
 hired_agents = ()
+
+owned_weapons = ()
+equipped_weapon = None

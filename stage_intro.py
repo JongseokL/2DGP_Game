@@ -104,7 +104,7 @@ def render():
         title = '출발 준비' if chase < 2.05 else '출발'
         centered(heading, 44, title, h*.61, tint((245,245,245), alpha))
         controls = 'WASD' if session_state.control_scheme == 'wasd' else '방향키'
-        centered(small, 17, f'{controls} 이동   /   O · I · P 무기', h*.22,
+        centered(small, 17, f'{controls} 이동   /   Space 장착 무기', h*.22,
                  tint((125,132,143), alpha))
     # 화면 왼쪽에서 진입해 대열을 유지하다가 함께 오른쪽으로 가속한다.
     entry = smooth((elapsed - .15) / 1.05)
