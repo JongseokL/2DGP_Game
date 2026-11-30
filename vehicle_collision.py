@@ -1,6 +1,7 @@
 """LEC17 p.15~19: get_bb / AABB. 상대 이동량 검사로 고속 관통도 방지한다."""
 import math
 import impact_motion
+import vehicle_damage
 from game_world import collide
 
 EPSILON = 1e-7
@@ -111,6 +112,7 @@ def resolve(vehicles, before, dt, road_distance, player, horizontal=(), on_colli
         relative_speed = abs(velocities[a][axis]-velocities[b][axis])
         if on_collision is not None and (a is player or b is player):
             on_collision(b if a is player else a, relative_speed)
+        vehicle_damage.contact(a,b,relative_speed,player)
         stop_closing(a,b,velocities,axis,camera_speed,horizontal)
         # 접촉 축의 기존 밀림은 차단하고, 새 충돌일 때만 NPC 반동을 준다.
         for car in (a,b):

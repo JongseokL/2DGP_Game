@@ -25,7 +25,7 @@ class StageIncome:
                 del self.contacts[other]
 
     def collision(self, other, relative_speed):
-        if other in self.contacts or relative_speed<=1e-6:
+        if getattr(other,'destroyed',False) or other in self.contacts or relative_speed<=1e-6:
             return 0
         self.contacts[other] = self.time
         # 접촉 방향의 상대 속도 0~800px/s를 0.5~2%로 대응시킨다.

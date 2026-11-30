@@ -15,6 +15,7 @@ import game_framework
 import game_world
 import vehicle_collision
 import impact_motion
+import vehicle_damage
 from hud import RaceHUD, TARGET_DISTANCE
 from stage_reputation import StageReputation
 import stage_config
@@ -87,8 +88,9 @@ def update():
         return_to_hub()
         return
     roadblocks.spawn(road_map.visible_intersections())
-    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars + roadblocks.cars
+    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars + police_pursuit.wrecks + roadblocks.cars
     stage_income.update(frame_time, player_car, vehicles)
+    vehicle_damage.prepare(vehicles)
     impact_motion.prepare(vehicles, frame_time, player_car)
     before = vehicle_collision.snapshot(vehicles)
     player_car.update(frame_time)
@@ -99,9 +101,10 @@ def update():
                          traffic.cars, crossing_traffic.cars)
     traffic.update(frame_time, player_car.travel_distance, player_car, junction)
     crossing_traffic.update(frame_time, player_car.travel_distance, intersections, player_car, junction)
-    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars + roadblocks.cars
+    vehicles = [player_car] + traffic.cars + crossing_traffic.cars + police_pursuit.cars + police_pursuit.wrecks + roadblocks.cars
     roadblocks.update(frame_time, player_car.travel_distance)
     impact_motion.move(vehicles, frame_time, player_car)
+    vehicle_damage.walls(vehicles, before, frame_time, player_car, crossing_traffic.cars+roadblocks.cars)
     player_car.travel_distance = vehicle_collision.resolve(
         vehicles, before, frame_time, player_car.travel_distance,
         player_car, crossing_traffic.cars + roadblocks.cars, on_collision=stage_income.collision)

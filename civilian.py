@@ -2,6 +2,7 @@ from pathlib import Path
 import random
 import stage_config
 import impact_motion
+import wreck_images
 from traffic_ai import update_traffic_speeds
 
 from pico2d import load_image, get_canvas_width, get_canvas_height
@@ -38,6 +39,8 @@ class CivilianTraffic:
         root = Path(__file__).resolve().parent / 'assets' / 'images' / 'vehicles'
         self.assets = [(load_image(str(root / name)), forward, oncoming)
                        for name, forward, oncoming in CIVILIAN_FRAMES]
+        for (image, _, _), (filename, _, _) in zip(self.assets, CIVILIAN_FRAMES):
+            wreck_images.register_civilian(image, filename)
         self.cars = []
         self.spawn_timers = {-1: 0.0, 1: 0.0}
         self.directions = (-1,) if oncoming_only else (-1, 1)

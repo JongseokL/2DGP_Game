@@ -168,6 +168,7 @@ class PolicePursuit:
                                        'assets/images/vehicles/police_bus_sheet_v1.png'))
         self.roster = ['compact']*(self.target_count-stage_config.POLICE_BUS_COUNT)+['bus']*stage_config.POLICE_BUS_COUNT
         self.cars = []
+        self.wrecks = []
         self.elapsed = 0.0
         self.start_delay = 3.0
         self.started = False
@@ -185,6 +186,17 @@ class PolicePursuit:
             if self.elapsed + 1e-9 < self.start_delay:
                 return
             self.started = True
+        active=[]
+        for car in self.cars:
+            if getattr(car,'destroyed',False):
+                self.wrecks.append(car)
+                self.pending.append(car.index)
+            else:active.append(car)
+        self.cars=active
+        for car in self.wrecks:
+            car.y-=player.travel_distance
+            car.wreck_age=getattr(car,'wreck_age',0)+dt
+        self.wrecks=[car for car in self.wrecks if car.y+car.height/2>=-2 and car.wreck_age<12]
         for car in self.cars:
             car.update(dt, player, self.cars)
         # 화면을 완전히 벗어난 경찰은 퇴장시키고 새 경찰을 화면 아래에서 투입한다.
@@ -215,7 +227,7 @@ class PolicePursuit:
             self.next_spawn_time = self.elapsed+random.uniform(0.8,1.3)
 
     def draw(self):
-        for car in self.cars:
+        for car in self.cars+self.wrecks:
             if car.vehicle_kind == 'bus':
                 if car.steer_direction:
                     left = 95 if car.steer_direction<0 else 850

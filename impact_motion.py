@@ -1,5 +1,6 @@
 """NPC 전용 충돌 밀림과 차체 회전. 플레이어에는 적용하지 않는다."""
 import math
+import wreck_images
 
 
 def prepare(vehicles, dt, player):
@@ -61,6 +62,7 @@ def hit(a, b, velocities, axis, relative_speed, player, player_speed=None):
 
 
 def draw(image, clip, car, angle=0.0, width=None, height=None):
+    if wreck_images.draw_if_destroyed(car, angle):return
     remaining = getattr(car,'impact_time',0.0)
     progress = 1.0-remaining/.55
     tilt = getattr(car,'impact_peak',0.0)*math.sin(math.pi*progress)*(remaining/.55) if remaining>0 else 0.0

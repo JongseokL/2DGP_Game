@@ -16,6 +16,10 @@ def update_traffic_speeds(cars, dt, axis, player=None):
         groups.setdefault(key, []).append(car)
     decisions = []
     for car in cars:
+        if getattr(car,'destroyed',False):
+            car.speed=0.0
+            decisions.append((0.0,0.0))
+            continue
         leaders = []
         position = getattr(car, axis)
         key = (car.direction, car.lane, car.tile if axis == 'x' else None)
