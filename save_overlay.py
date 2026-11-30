@@ -31,8 +31,12 @@ def request(exit_after=False, load=False):
 
 def buttons():
     if phase=='slots':
-        return [(.12,.43+i*.12,.88,.53+i*.12) for i in range(3)]+[(.35,.83,.65,.92)]
-    if phase in ('confirm','error'):
+        right = .75 if loading else .88
+        result = [(.06,.43+i*.12,right,.53+i*.12) for i in range(3)]+[(.35,.83,.65,.92)]
+        if loading:
+            result += [(.78,.43+i*.12,.94,.53+i*.12) for i in range(3)]
+        return result
+    if phase in ('confirm','error','delete_confirm'):
         return [(.15,.70,.49,.82),(.52,.70,.85,.82)]
     return []
 
@@ -44,6 +48,9 @@ def tick():
         bounds=buttons()
         if event.type==SDL_KEYDOWN:
             if event.key==SDLK_ESCAPE:
+                if phase=='delete_confirm':
+                    phase='slots';selected=slot+3
+                    continue
                 active=False;return
             if event.key in (SDLK_LEFT,SDLK_UP,SDLK_RIGHT,SDLK_DOWN) and bounds:
                 selected=(selected+(-1 if event.key in (SDLK_LEFT,SDLK_UP) else 1))%len(bounds)
@@ -59,6 +66,13 @@ def tick():
         if action is None:continue
         if phase=='slots':
             if action==3:active=False;return
+            if loading and action in (4,5,6):
+                slot=action-3
+                if not save_game.slot_path(slot, reading=True).exists():
+                    message='이미 비어 있는 슬롯입니다.'
+                    continue
+                phase='delete_confirm';selected=1
+                continue
             slot=action+1
             if loading:
                 if not save_game.load(slot):
@@ -70,6 +84,16 @@ def tick():
                 game_framework.change_mode(hub_mode)
                 return
             phase='confirm';selected=0
+        elif phase=='delete_confirm':
+            if action==0:
+                try:
+                    save_game.delete_slot(slot)
+                    message=f'슬롯 {slot}을 삭제했습니다.'
+                except OSError as error:
+                    print('Delete failed:',error)
+                    message='삭제하지 못했습니다. 파일 권한을 확인하세요.'
+                summaries=[save_game.slot_summary(i) for i in range(1,4)]
+            phase='slots';selected=slot+3
         elif phase in ('confirm','error'):
             if action==1:
                 phase='slots';selected=slot-1
@@ -91,14 +115,17 @@ def tick():
         title='저장된 게임 불러오기' if loading else ('저장 후 종료 · 슬롯 선택' if closing else '저장 슬롯 선택')
         font.draw(w*.12,h*.62,title,(255,215,110))
         labels=[f'슬롯 {i+1}  |  '+summary for i,summary in enumerate(summaries)]+['취소']
+        if loading:labels += ['삭제']*3
         if message:font.draw(w*.12,h*.18,message,(255,130,100))
     else:
-        messages={'confirm':f'슬롯 {slot}에 저장'+('하고 종료할까요?' if closing else '할까요?'),
+        messages={'delete_confirm':f'슬롯 {slot}의 저장 내용을 삭제할까요?', 'confirm':f'슬롯 {slot}에 저장'+('하고 종료할까요?' if closing else '할까요?'),
                   'saving':'저장 중입니다...', 'success':'저장이 완료되었습니다.',
                   'error':'저장 실패: 다시 시도하거나 다른 슬롯을 선택하세요.'}
         font.draw(w*.12,h*.43,messages[phase],(255,215,110))
         if phase=='confirm':font.draw(w*.12,h*.36,'기존 슬롯 내용이 있으면 덮어씁니다.',(220,220,220))
+        if phase=='delete_confirm':font.draw(w*.12,h*.36,'삭제한 저장 내용은 되돌릴 수 없습니다.',(220,220,220))
         labels=['다시 시도' if phase=='error' else '저장 후 종료' if closing else '저장','뒤로']
+        if phase=='delete_confirm':labels=['삭제','취소']
     for i,(l,t,r,b) in enumerate(buttons()):
         draw_rectangle(l*w,(1-b)*h,r*w,(1-t)*h,*( (255,190,35) if selected==i else (30,40,55)),filled=True)
         font.draw((l+.02)*w,(1-(t+b)/2)*h,labels[i],(20,23,28) if selected==i else (245,245,245))

@@ -134,3 +134,13 @@ def load(slot=1):
     active_slot = slot
     load_message = f'슬롯 {slot}의 게임을 불러왔습니다.'
     return True
+
+
+def delete_slot(slot):
+    """선택한 슬롯만 삭제한다. 현재 플레이 중인 상태는 변경하지 않는다."""
+    path = slot_path(slot)
+    # 슬롯 1의 옛 파일이 다시 나타나지 않도록 이전 형식도 함께 제거한다.
+    # 이전 파일부터 지워야 실패했을 때 현재 슬롯 파일이 보존된다.
+    if slot == 1:
+        SAVE_PATH.unlink(missing_ok=True)
+    path.unlink(missing_ok=True)
