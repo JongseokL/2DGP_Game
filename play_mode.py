@@ -29,11 +29,36 @@ stage_income = None
 stage_reputation = None
 
 
+highway_sound = None
+
+def start_highway():
+    global highway_sound
+    from pathlib import Path
+    from pico2d import load_music
+    try:
+        highway_sound = load_music(str(Path(__file__).resolve().parent / 'assets/audio/highway_loop.wav'))
+    except OSError:
+        highway_sound = None
+        return
+    highway_sound.set_volume(0)
+    highway_sound.repeat_play()
+
+
+def update_highway(distance, dt):
+    if highway_sound is None:
+        return
+    import session_state
+    speed = distance / dt if dt > 0 else 0
+    level = min(1.0, max(0.0, speed / 800)) ** .65
+    highway_sound.set_volume(round(session_state.sound_volume * level))
+
+
 def init():
     global road_map, player_car, traffic, crossing_traffic, junction, police_pursuit, roadblocks
     global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons, stage_income, stage_reputation
     game_world.clear()
     road_map = Map()
+    start_highway()
     player_car = Car(engine_level=engine_level)
     police_pursuit = PolicePursuit(player_car, stage_config.POLICE_MAX)
     roadblocks = PoliceRoadblocks(police_pursuit.bus_image,
@@ -108,6 +133,7 @@ def update():
     oil_weapon.update(frame_time, player_car.travel_distance, player_car, vehicles, before)
     stage_income.reward_destroyed_police(vehicles)
     road_map.update(player_car.travel_distance)
+    update_highway(player_car.travel_distance, frame_time)
     if road_map.total_distance >= TARGET_DISTANCE:
         return_to_hub(completed=True)
         return
@@ -119,6 +145,12 @@ def render():
 
 
 def finish():
+    global highway_sound
+    if highway_sound is not None:
+        import session_state
+        highway_sound.stop()
+        highway_sound.set_volume(round(session_state.sound_volume * 128 / 100))
+        highway_sound = None
     global road_map, player_car, traffic, crossing_traffic, junction, police_pursuit, roadblocks
     global oil_weapon, mine_weapon, bullet_weapon, countdown_timer, weapons, stage_income, stage_reputation
     game_world.clear()
@@ -154,6 +186,7 @@ def prepare_save():
 
 
 def pause_save(elapsed):
+    update_highway(0, elapsed)
     if countdown_timer is not None:
         countdown_timer.end_time += elapsed
     if player_car is not None:
